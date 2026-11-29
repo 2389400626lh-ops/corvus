@@ -11,6 +11,7 @@ import { useResource } from "../hooks/useResource";
 import { useDnsProviders } from "../hooks/useDnsProviders";
 import { DnsFields, dnsReady, dnsRequest, newDnsChoice, useDnsCredentials, type DnsChoice } from "../components/DnsFields";
 import { DnsCredentialsCard } from "../components/DnsCredentialsCard";
+import { SortTh } from "../components/hosts";
 import { useCan } from "../lib/rbac";
 import { localeTag, useI18n } from "../i18n";
 import { cn, daysUntil } from "../lib/utils";
@@ -18,6 +19,15 @@ import { ErrorHint } from "../components/ErrorHint";
 
 type Challenge = "http-01" | "dns-01";
 interface Acme { domains: string[]; email: string; challenge: Challenge; dnsc: DnsChoice; staging: boolean }
+type CertSort = { key: "name" | "expires"; dir: 1 | -1 };
+
+// Certificates without an expiry date stay last in both directions.
+function sortCerts(a: Certificate, b: Certificate, s: CertSort): number {
+  if (s.key === "name") return a.name.localeCompare(b.name) * s.dir;
+  if (!a.not_after || !b.not_after) return (a.not_after ? 0 : 1) - (b.not_after ? 0 : 1);
+  return (a.not_after < b.not_after ? -1 : a.not_after > b.not_after ? 1 : 0) * s.dir;
+}
+
 const acmeBlank: Acme = { domains: [], email: "", challenge: "http-01", dnsc: { provider: "cloudflare", creds: "", name: "" }, staging: false };
 
 function statusOf(c: Certificate): "valid" | "pending" | "error" {
@@ -45,7 +55,13 @@ export default function Certificates() {
   const ac = useSubmit();
   const row = useSubmit();
 
-  const rows = useMemo(() => (list.data ?? []).filter((c) => `${c.name} ${c.domains.join(" ")}`.toLowerCase().includes(q.trim().toLowerCase())), [list.data, q]);
+  const [sort, setSort] = useState<CertSort | null>(null);
+  const rows = useMemo(() => {
+    const r = (list.data ?? []).filter((c) => `${c.name} ${c.domains.join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
+    if (sort) r.sort((a, b) => sortCerts(a, b, sort));
+    return r;
+  }, [list.data, q, sort]);
+  const toggleSort = (key: CertSort["key"]) => setSort((cur) => (cur?.key !== key ? { key, dir: 1 } : cur.dir === 1 ? { key, dir: -1 } : null));
   const acmeMissing = isMissing(ac.error);
 
   const doUpload = async () => {
@@ -98,7 +114,7 @@ export default function Certificates() {
           <EmptyState icon={ShieldCheck} title={t("noCerts")} description={t("noCertsDesc")} action={<div className="flex gap-2"><Button onClick={() => setUpload({ name: "", certificate: "", private_key: "" })}><Upload className="h-4 w-4" />{t("uploadCert")}</Button><Button variant="primary" onClick={() => setWizard({ step: 0, form: { ...acmeBlank } })}><Sparkles className="h-4 w-4" />{t("issueAcme")}</Button></div>} />
         ) : !rows.length ? <EmptyState icon={ShieldCheck} title={t("noResults")} description={t("noResultsDesc")} /> : (
           <Table>
-            <THead><tr><Th>{t("name")}</Th><Th className="hidden md:table-cell">{t("domains")}</Th><Th>{t("status")}</Th><Th className="hidden sm:table-cell">{t("expires")}</Th><Th className="hidden lg:table-cell">{t("autoRenew")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
+            <THead><tr><SortTh label={t("name")} k="name" sort={sort} onSort={toggleSort} /><Th className="hidden md:table-cell">{t("domains")}</Th><Th>{t("status")}</Th><SortTh label={t("expires")} k="expires" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" /><Th className="hidden lg:table-cell">{t("autoRenew")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
             <tbody>
               {rows.map((c) => {
                 const st = statusOf(c);

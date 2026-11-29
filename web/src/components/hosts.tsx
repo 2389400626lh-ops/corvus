@@ -73,7 +73,7 @@ export function useHostList<T extends { domains: string[]; updated_at: string }>
 }
 
 /** Column header that sorts the list (ascending → descending → original order). */
-export function SortTh({ label, k, sort, onSort, className }: { label: string; k: HostSort["key"]; sort: HostSort | null; onSort: (k: HostSort["key"]) => void; className?: string }) {
+export function SortTh<K extends string = HostSort["key"]>({ label, k, sort, onSort, className }: { label: string; k: K; sort: { key: K; dir: 1 | -1 } | null; onSort: (k: K) => void; className?: string }) {
   const { t } = useI18n();
   const on = sort?.key === k;
   const Icon = !on ? ArrowUpDown : sort!.dir === 1 ? ArrowUp : ArrowDown;
