@@ -364,11 +364,12 @@ The same fields work for `POST /api/certificates/acme`.
 | DELETE | `/api/bans/{id}` | operator | Remove a ban |
 | POST | `/api/bans/{id}/permanent` | operator | Make a ban permanent |
 | GET / PUT | `/api/settings/autoban` | viewer / operator | Automatic ban settings (threshold, first and longest ban, permanent ban from offense N, bad behaviour; see below) |
-| GET | `/api/settings/pages` | viewer | Block and error pages: `{ "pages": { "block" \| "error": { "custom", "html", "default_html" } }, "max_bytes", "placeholders" }` |
+| GET | `/api/settings/pages` | viewer | Block and error pages plus unknown-host handling: `{ "pages": { "block" \| "error": { "custom", "html", "default_html" } }, "max_bytes", "placeholders", "unknown_hosts" }` |
 | PUT | `/api/settings/pages/{page}` | operator | Set a custom page (`page` = `block` or `error`, body `{ "html" }`, at most 64 KB of UTF-8) and deploy |
 | POST | `/api/settings/pages/{page}/reset` | operator | Restore the built-in page and deploy |
-| GET / POST | `/api/rate-limits` | viewer / operator | Rate limits |
-| PUT / DELETE | `/api/rate-limits/{id}` | operator | Update / delete |
+| PUT | `/api/settings/unknown-hosts` | operator | Set unknown-host handling (`{ "mode": "not_found" \| "close" \| "redirect", "redirect_url": "…" }`; returns `{ "unknown_hosts", "version" }`) and deploy. `redirect_url` is required for `redirect` (`http(s)://domain[:port][/path]`, at most 500 chars) and cleared for other modes |
+| GET / POST | `/api/rate-limits` | viewer / operator | Rate limit policies (see fields below; duplicate `name` returns `422` with code `duplicate`) |
+| PUT / DELETE | `/api/rate-limits/{id}` | operator | Replace the whole policy (omitted `enabled` defaults to `true`) / delete (`409 conflict` while attached to a proxy host) |
 | GET / POST | `/api/access-lists` | viewer / operator | Password protection lists |
 | PUT / DELETE | `/api/access-lists/{id}` | operator | Update / delete |
 | GET / POST | `/api/signin-users` | viewer / operator | Sign-in users of login pages |
@@ -377,6 +378,8 @@ The same fields work for `POST /api/certificates/acme`.
 | POST | `/api/signin-users/{id}/reset-mfa` | operator | Remove the user's authenticator (enrolled again at the next sign-in) and sign out |
 | GET / POST | `/api/signin-groups` | viewer / operator | Groups of sign-in users; `hosts` counts the login pages that allow the group |
 | PUT / DELETE | `/api/signin-groups/{id}` | operator | Update / delete (`409` while a proxy host allows the group) |
+
+**Rate limit fields** (`/api/rate-limits`): `name` (1–64 characters of `A-Z a-z 0-9`, space, `_ . -`, unique; duplicate returns `422` with code `duplicate`), `requests_per_second` (1–100000), `burst` (0–100000), `max_connections` (0–100000), `status_code` (`429`, `503` or `403`; `0` defaults to `429`), `dry_run`, `exempt_cidrs`, `enabled` (omitted means `true`); read-only `hosts` (proxy hosts using the policy). `PUT /api/rate-limits/{id}` replaces the whole policy, and `DELETE` is refused with `409 conflict` while any proxy host references it.
 
 **Sign-in user fields**: `username` (1-64 of `a-z 0-9 . _ @ -`, stored lower-case), `password`
 (write-only, at least 8 characters; required for new users, omitted or `""` keeps it), `totp_required`
@@ -480,7 +483,7 @@ tested, deployed and rolled back with the rest of the configuration.
 
 | Method | Path | Role | Description |
 |---|---|---|---|
-| GET | `/api/traffic/summary`, `/timeseries`, `/hosts`, `/top-paths`, `/events` | viewer | Traffic statistics |
+| GET | `/api/traffic/summary`, `/timeseries`, `/hosts`, `/top-paths`, `/events` | viewer | Traffic statistics (parameters and response fields below) |
 | GET | `/api/traffic/logs` | viewer | Request log search (`q`, `host`, `status`, `limit`); `format=csv`, `json` or `combined` (nginx combined, for GoAccess) downloads the result |
 | GET | `/api/traffic/archives` | operator | Rotated request log files |
 | GET | `/api/traffic/archives/{name}` | operator | Download a daily log file (JSON lines); `?format=combined` converts it to nginx combined format |
@@ -490,6 +493,18 @@ tested, deployed and rolled back with the rest of the configuration.
 | POST | `/api/alerts/channels/{id}/test` | operator | Send a test alert |
 | GET / PUT | `/api/alerts/rules` | viewer / operator | Alert rules |
 | GET | `/api/alerts/history`, `/api/alerts/active` | viewer | Alert history / currently firing |
+
+**Traffic statistics** (`/api/traffic/*`):
+
+| Endpoint | Query parameters | Response |
+|---|---|---|
+| `/api/traffic/summary` | `range`, `host` | `{ "range", "requests", "rps", "avg_rps", "s2xx", "s3xx", "s4xx", "s5xx", "error_rate", "p50", "p95", "p99", "bytes_out", "blocked", "queued", "unique_ips" }` (`rps` = last complete 10 s window, `error_rate` = 5xx share `0..1`, `unique_ips` over `min(range, 1h)`) |
+| `/api/traffic/timeseries` | `range`, `host` | `{ "step_s", "points" }`; `step_s` is `10` up to `1h` and `300` for `6h`/`24h`; gap-filled points `{ "t", "requests", "s2xx", "s3xx", "s4xx", "s5xx", "blocked", "queued", "p50", "p95", "p99", "bytes_out" }` |
+| `/api/traffic/hosts` | `range` | Array of `{ "host", "requests", "rps", "s4xx", "s5xx", "error_rate", "p95", "bytes_out", "blocked" }` for all hosts, sorted by `requests` descending |
+| `/api/traffic/top-paths` | `range` (capped at `1h`), `host`, `limit` (default `20`, max `100`) | Array of `{ "host", "path", "requests", "errors", "p95" }` |
+| `/api/traffic/events` | `kind` (e.g. `rate_limited`, `banned`), `limit` (default `100`, max `500`) | Array of `{ "ts", "kind", "host", "path", "ip", "rule"?, "count" }`, newest first (merged per minute); `ip` is masked when `Mask IPs in logs` is on |
+
+`range` accepts `5m`, `15m` (default, and fallback for any unknown value), `1h`, `6h` or `24h`. `host` filters `summary`, `timeseries` and `top-paths` to one host.
 
 Each currently firing alert from `/api/alerts/active`:
 
