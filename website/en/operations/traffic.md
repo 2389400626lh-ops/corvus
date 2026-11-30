@@ -42,6 +42,16 @@ Logs are written to one file per day and older days are compressed. When the siz
 the oldest days are deleted first. Statistics and events are kept separately (see **Data
 retention**).
 
+| Setting | What it controls | Default | Allowed |
+|---|---|---|---|
+| **Keep logs (days)** | Request log files older than this many UTC days are deleted. Today's active log file is never deleted. | 14 | 1 to 365 |
+| **Log size limit (MB)** | Total disk cap for request log files. When exceeded, the oldest day files are deleted first (never today's active file). | 1024 (1 GB) | 50 MB to 1 TB (1048576) |
+| **Keep statistics (days)** | 5-minute per-host traffic counters stored in SQLite behind the charts. | 30 | 1 to 400 |
+| **Keep events (days)** | Security events and security-rule events stored in SQLite. Each table is also capped at 1,000,000 rows regardless of age. | 30 | 1 to 400 |
+
+Cleanup runs automatically every hour (and immediately after saving changes on **Data retention**).
+Only **Administrator** accounts can change these settings; the form is read-only for other roles.
+
 !!! tip "Privacy"
     **Network → Mask IPs in logs** hides the last part of client IPs in logs and exports.
 

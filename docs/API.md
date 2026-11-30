@@ -484,7 +484,7 @@ tested, deployed and rolled back with the rest of the configuration.
 | GET | `/api/traffic/logs` | viewer | Request log search (`q`, `host`, `status`, `limit`); `format=csv`, `json` or `combined` (nginx combined, for GoAccess) downloads the result |
 | GET | `/api/traffic/archives` | operator | Rotated request log files |
 | GET | `/api/traffic/archives/{name}` | operator | Download a daily log file (JSON lines); `?format=combined` converts it to nginx combined format |
-| GET / PUT | `/api/settings/retention` | admin | Retention and log rotation |
+| GET / PUT | `/api/settings/retention` | admin | Retention and log rotation (`PUT` fields: `log_mode`, `log_days`, `log_max_mb`, `stats_days`, `events_days`) |
 | GET / POST | `/api/alerts/channels` | viewer / operator | Alert channels (Slack, Mattermost, Discord, Teams, Telegram, webhook) |
 | PUT / DELETE | `/api/alerts/channels/{id}` | operator | Update / delete |
 | POST | `/api/alerts/channels/{id}/test` | operator | Send a test alert |
