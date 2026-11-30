@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Eye, Link2, ListChecks, Penci
 import { ApiError, api, deployedVersion, type IpList, type IpListCheck, type IpListEntries, type ListKind } from "../api";
 import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
 import { ErrorHint, useErrorToast, useHintText } from "../components/ErrorHint";
+import { SortTh } from "../components/hosts";
 import { Button } from "../components/ui/button";
 import { Badge, Callout, Card, ComingSoon, EmptyState, TableSkeleton } from "../components/ui/display";
 import { FormSection, IdField, Input, SearchInput, Segmented, Select, Textarea, fieldErr } from "../components/ui/form";
@@ -22,6 +23,18 @@ const blank: Form = { name: "", description: "", kind: "ip", source: "manual", u
 const parseItems = (text: string) => [...new Set(text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))];
 /** Entries of a list: IP lists fed from a URL keep them in a file and report only the count. */
 const countOf = (r: IpList) => r.item_count ?? r.items?.length ?? 0;
+const updatedOf = (r: IpList) => (r.source_url ? r.fetched_at : r.updated_at);
+type IpListSort = { key: "name" | "entries" | "updated"; dir: 1 | -1 };
+
+// Lists without an update time stay last in both directions.
+function sortIpLists(a: IpList, b: IpList, s: IpListSort): number {
+  if (s.key === "name") return a.name.localeCompare(b.name) * s.dir;
+  if (s.key === "entries") return (countOf(a) - countOf(b)) * s.dir;
+  const ua = updatedOf(a);
+  const ub = updatedOf(b);
+  if (!ua || !ub) return (ua ? 0 : 1) - (ub ? 0 : 1);
+  return (ua < ub ? -1 : ua > ub ? 1 : 0) * s.dir;
+}
 const PREVIEW = 100;
 
 /** Presets only prefill the form; nothing is fetched until the operator saves. */
@@ -45,10 +58,14 @@ export default function IpLists() {
   const { busy, error, setError, run } = useSubmit();
   const ro = !can;
 
+  const [sort, setSort] = useState<IpListSort | null>(null);
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (list.data ?? []).filter((r) => !s || `${r.name} ${r.description ?? ""} ${r.source_url ?? ""}`.toLowerCase().includes(s) || r.items?.some((i) => i.toLowerCase().includes(s)));
-  }, [list.data, q]);
+    const rows = (list.data ?? []).filter((r) => !s || `${r.name} ${r.description ?? ""} ${r.source_url ?? ""}`.toLowerCase().includes(s) || r.items?.some((i) => i.toLowerCase().includes(s)));
+    if (sort) rows.sort((a, b) => sortIpLists(a, b, sort));
+    return rows;
+  }, [list.data, q, sort]);
+  const toggleSort = (key: IpListSort["key"]) => setSort((cur) => (cur?.key !== key ? { key, dir: 1 } : cur.dir === 1 ? { key, dir: -1 } : null));
   const open = (r?: IpList) => {
     setError(null);
     setEditing({
@@ -137,10 +154,10 @@ export default function IpLists() {
             <EmptyState icon={ListChecks} title={t("noIpLists")} description={t("noIpListsDesc")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addIpList")}</Button> : undefined} />
           ) : !filtered.length ? <EmptyState icon={ListChecks} title={t("noResults")} description={t("noResultsDesc")} /> : (
             <Table>
-              <THead><tr><Th>{t("name")}</Th><Th className="text-right">{t("entries")}</Th><Th className="hidden sm:table-cell">{t("usedByRules")}</Th><Th className="hidden md:table-cell">{t("updated")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
+              <THead><tr><SortTh label={t("name")} k="name" sort={sort} onSort={toggleSort} /><SortTh label={t("entries")} k="entries" sort={sort} onSort={toggleSort} className="text-right" /><Th className="hidden sm:table-cell">{t("usedByRules")}</Th><SortTh label={t("updated")} k="updated" sort={sort} onSort={toggleSort} className="hidden md:table-cell" /><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
               <tbody>
                 {filtered.map((r) => {
-                  const upd = r.source_url ? r.fetched_at : r.updated_at;
+                  const upd = updatedOf(r);
                   return (
                     <Tr key={r.id}>
                       <Td className="max-w-[24rem]">
