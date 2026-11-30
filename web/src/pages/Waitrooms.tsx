@@ -63,7 +63,7 @@ export default function Waitrooms() {
       {rooms.loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-52 rounded-xl" />)}</div>
       ) : rooms.error && !rooms.data ? <ErrorBox error={rooms.error} /> : !rooms.data?.length ? (
-        <Card><EmptyState icon={Users} title={t("noRooms")} description={t("noRoomsDescLong")} action={<Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addRoom")}</Button>} /></Card>
+        <Card><EmptyState icon={Users} title={t("noRooms")} description={t("noRoomsDescLong")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addRoom")}</Button> : undefined} /></Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rooms.data.map((w) => {

@@ -249,7 +249,7 @@ function RulesTab({ list, lists, hosts, geo, onEdit, onEvents }: {
         <div aria-live="polite" className="sr-only">{announce}</div>
         <RefreshError res={list} className="m-3" />
         {list.loading ? <TableSkeleton cols={6} /> : list.error && !list.data ? <div className="p-4"><ErrorBox error={list.error} /></div> : !rules.length ? (
-          <EmptyState icon={ShieldBan} title={t("noRules")} description={t("noRulesDesc")} action={<Button variant="primary" onClick={() => onEdit()}><Plus className="h-4 w-4" />{t("addRule")}</Button>} />
+          <EmptyState icon={ShieldBan} title={t("noRules")} description={t("noRulesDesc")} action={can ? <Button variant="primary" onClick={() => onEdit()}><Plus className="h-4 w-4" />{t("addRule")}</Button> : undefined} />
         ) : !shown.length ? <EmptyState icon={ShieldBan} title={t("noResults")} description={t("noResultsDesc")} /> : (
           <Table>
             <THead><tr>

@@ -222,7 +222,7 @@ export default function ProxyHosts() {
         <RefreshError res={hosts} className="m-3" />
         {hosts.loading ? <TableSkeleton cols={5} /> : hosts.error && !hosts.data ? <div className="p-4"><ErrorBox error={hosts.error} /></div> :
           !hosts.data?.length ? (
-            <EmptyState icon={Globe} title={t("noHosts")} description={t("noHostsDesc")} action={<Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addHost")}</Button>} />
+            <EmptyState icon={Globe} title={t("noHosts")} description={t("noHostsDesc")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addHost")}</Button> : undefined} />
           ) : !filtered.length ? (
             <EmptyState icon={Globe} title={t("noResults")} description={t("noResultsDesc")} />
           ) : (

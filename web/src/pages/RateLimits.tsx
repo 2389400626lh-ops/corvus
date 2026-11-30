@@ -55,7 +55,7 @@ export default function RateLimits() {
         {list.missing ? <ComingSoon icon={Gauge} /> : (<>
           <Toolbar><SearchInput className="w-full sm:w-64" value={q} onChange={setQ} /><span className="ml-auto text-xs text-fg-subtle num">{t("nItems", { n: filtered.length })}</span></Toolbar>
           {list.loading ? <TableSkeleton cols={5} /> : list.error && !list.data ? <div className="p-4"><ErrorBox error={list.error} /></div> : !list.data?.length ? (
-            <EmptyState icon={Gauge} title={t("noRateLimits")} description={t("noRateLimitsDesc")} action={<Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addRateLimit")}</Button>} />
+            <EmptyState icon={Gauge} title={t("noRateLimits")} description={t("noRateLimitsDesc")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addRateLimit")}</Button> : undefined} />
           ) : !filtered.length ? <EmptyState icon={Gauge} title={t("noResults")} description={t("noResultsDesc")} /> : (
             <Table>
               <THead><tr><Th>{t("name")}</Th><Th>{t("rpsLimit")}</Th><Th className="hidden md:table-cell">{t("burst")}</Th><Th className="hidden lg:table-cell">{t("maxConn")}</Th><Th className="hidden md:table-cell">{t("mode")}</Th><Th className="hidden sm:table-cell">{t("navHosts")}</Th><Th>{t("status")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>

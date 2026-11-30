@@ -179,7 +179,7 @@ function Channels({ res }: { res: ReturnType<typeof useResource<AlertChannel[]>>
       <div className="mb-3 flex justify-end">{can && <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addChannel")}</Button>}</div>
       {res.loading ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-xl" />)}</div>
         : res.error && !res.data ? <ErrorBox error={res.error} />
-          : !res.data?.length ? <Card><EmptyState icon={Bell} title={t("noChannels")} description={t("noChannelsDesc")} action={<Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addChannel")}</Button>} /></Card> : (
+          : !res.data?.length ? <Card><EmptyState icon={Bell} title={t("noChannels")} description={t("noChannelsDesc")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addChannel")}</Button> : undefined} /></Card> : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {res.data.map((c) => {
                 const m = kindMeta(c.kind);
