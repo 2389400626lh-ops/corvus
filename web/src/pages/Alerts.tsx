@@ -5,16 +5,17 @@ import { toast } from "sonner";
 import {
   api, type AlertActive, type AlertChannel, type AlertHistoryItem, type AlertKind, type AlertRuleCfg, type AlertRuleInfo, type AlertSettings, type AlertSeverity,
 } from "../api";
-import { ErrorBox, PageHeader, useSubmit } from "../components/common";
+import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
 import { ErrorHint, useErrorToast, useHintText } from "../components/ErrorHint";
 import { Button } from "../components/ui/button";
 import { Badge, Callout, Card, CardHeader, ComingSoon, EmptyState, Skeleton, TableSkeleton, type Tone } from "../components/ui/display";
-import { Field, FormSection, IdField, Input, NumberInput, Segmented, Select, Switch, SwitchRow, fieldErr } from "../components/ui/form";
+import { Field, FormSection, IdField, Input, NumberInput, SearchInput, Segmented, Select, Switch, SwitchRow, fieldErr } from "../components/ui/form";
 import { ConfirmDialog, RowMenu, Sheet, SheetCancel, Tip, tipTrigger, useDirty } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr, clickableRow } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { alertTitle } from "../lib/alerts";
+import { filterAlertHistory } from "../lib/alertHistory";
 import { useI18n, type Key, type TFn } from "../i18n";
 import { cn, fmtDateTime, relTime, toMs } from "../lib/utils";
 
@@ -368,7 +369,9 @@ function History() {
   const { t, lang } = useI18n();
   const res = useResource<AlertHistoryItem[]>("/api/alerts/history?limit=200", { poll: 15000 });
   const [open, setOpen] = useState<number | null>(null);
+  const [q, setQ] = useState("");
   const items = useMemo(() => res.data ?? [], [res.data]);
+  const filtered = useMemo(() => filterAlertHistory(items, q, (rule) => ruleName(t, rule)), [items, q, t]);
   const stTone: Record<string, Tone> = { firing: "danger", resolved: "ok", test: "neutral" };
   const stKey: Record<string, Key> = { firing: "stFiring", resolved: "stResolved", test: "stTest" };
 
@@ -377,42 +380,50 @@ function History() {
       {res.loading ? <TableSkeleton cols={5} rows={6} /> : res.missing ? <ComingSoon icon={Bell} /> : res.error && !res.data ? <div className="p-4"><ErrorBox error={res.error} /></div> : !items.length ? (
         <EmptyState icon={Bell} title={t("noHistory")} description={t("noHistoryDesc")} />
       ) : (
-        <Table>
-          <THead><tr><Th>{t("when")}</Th><Th>{t("status")}</Th><Th>{t("severity")}</Th><Th>{t("action")}</Th><Th className="hidden md:table-cell">{t("delivery")}</Th><Th className="w-10"><span className="sr-only">{t("details")}</span></Th></tr></THead>
-          <tbody>
-            {items.map((h) => {
-              const isOpen = open === h.id;
-              return (
-                <Fragment key={h.id}>
-                  <Tr aria-expanded={isOpen} {...clickableRow(() => setOpen(isOpen ? null : h.id))}>
-                    <Td className="whitespace-nowrap"><div className="text-sm">{relTime(new Date(toMs(h.ts)).toISOString(), lang)}</div><div className="num text-xs text-fg-subtle">{fmtDateTime(toMs(h.ts), lang)}</div></Td>
-                    <Td><Badge tone={stTone[h.status] ?? "neutral"} dot>{t(stKey[h.status] ?? "stTest")}</Badge></Td>
-                    <Td><Badge tone={sevTone[h.severity] ?? "neutral"}>{t(sevKey[h.severity] ?? "sevInfo")}</Badge></Td>
-                    <Td className="max-w-[24rem]"><div className="truncate text-sm font-medium">{h.title}</div><div className="text-xs text-fg-subtle">{ruleName(t, h.rule)}</div></Td>
-                    <Td className="hidden md:table-cell">
-                      <div className="flex flex-wrap gap-1.5">
-                        {h.results?.length ? h.results.map((r) => (
-                          <Tip key={r.channel_id} label={r.ok ? r.channel : `${r.channel}: ${r.error ?? ""}`}>
-                            <span tabIndex={0} className={tipTrigger}><Badge tone={r.ok ? "ok" : "danger"} icon={r.ok ? Check : X}>{r.channel}</Badge></span>
-                          </Tip>
-                        )) : <span className="text-xs text-fg-subtle">{t("noDelivery")}</span>}
-                      </div>
-                    </Td>
-                    <Td><ChevronDown className={cn("h-4 w-4 text-fg-subtle transition", isOpen && "rotate-180")} aria-hidden /></Td>
-                  </Tr>
-                  {isOpen && (
-                    <tr className="border-b border-line bg-surface-2/40"><td colSpan={6} className="px-4 py-3">
-                      <pre className="whitespace-pre-wrap break-words font-sans text-sm text-fg-muted">{h.message}</pre>
-                      {h.results?.some((r) => !r.ok) && (
-                        <ul className="mt-2 space-y-1 text-xs text-danger"><AlertTriangle className="mr-1 inline h-3 w-3" />{h.results.filter((r) => !r.ok).map((r) => <li key={r.channel_id} className="ml-4 list-disc">{r.channel}: {r.error}<ErrorHint code={r.hint} className="mt-0.5" /></li>)}</ul>
+        <>
+          <Toolbar>
+            <SearchInput className="w-full sm:w-64" value={q} onChange={setQ} placeholder={t("historySearch")} />
+            <span className="ml-auto text-xs text-fg-subtle num">{t("nItems", { n: filtered.length })}</span>
+          </Toolbar>
+          {!filtered.length ? <EmptyState icon={Bell} title={t("noResults")} description={t("noResultsDesc")} /> : (
+            <Table>
+              <THead><tr><Th>{t("when")}</Th><Th>{t("status")}</Th><Th>{t("severity")}</Th><Th>{t("action")}</Th><Th className="hidden md:table-cell">{t("delivery")}</Th><Th className="w-10"><span className="sr-only">{t("details")}</span></Th></tr></THead>
+              <tbody>
+                {filtered.map((h) => {
+                  const isOpen = open === h.id;
+                  return (
+                    <Fragment key={h.id}>
+                      <Tr aria-expanded={isOpen} {...clickableRow(() => setOpen(isOpen ? null : h.id))}>
+                        <Td className="whitespace-nowrap"><div className="text-sm">{relTime(new Date(toMs(h.ts)).toISOString(), lang)}</div><div className="num text-xs text-fg-subtle">{fmtDateTime(toMs(h.ts), lang)}</div></Td>
+                        <Td><Badge tone={stTone[h.status] ?? "neutral"} dot>{t(stKey[h.status] ?? "stTest")}</Badge></Td>
+                        <Td><Badge tone={sevTone[h.severity] ?? "neutral"}>{t(sevKey[h.severity] ?? "sevInfo")}</Badge></Td>
+                        <Td className="max-w-[24rem]"><div className="truncate text-sm font-medium">{h.title}</div><div className="text-xs text-fg-subtle">{ruleName(t, h.rule)}</div></Td>
+                        <Td className="hidden md:table-cell">
+                          <div className="flex flex-wrap gap-1.5">
+                            {h.results?.length ? h.results.map((r) => (
+                              <Tip key={r.channel_id} label={r.ok ? r.channel : `${r.channel}: ${r.error ?? ""}`}>
+                                <span tabIndex={0} className={tipTrigger}><Badge tone={r.ok ? "ok" : "danger"} icon={r.ok ? Check : X}>{r.channel}</Badge></span>
+                              </Tip>
+                            )) : <span className="text-xs text-fg-subtle">{t("noDelivery")}</span>}
+                          </div>
+                        </Td>
+                        <Td><ChevronDown className={cn("h-4 w-4 text-fg-subtle transition", isOpen && "rotate-180")} aria-hidden /></Td>
+                      </Tr>
+                      {isOpen && (
+                        <tr className="border-b border-line bg-surface-2/40"><td colSpan={6} className="px-4 py-3">
+                          <pre className="whitespace-pre-wrap break-words font-sans text-sm text-fg-muted">{h.message}</pre>
+                          {h.results?.some((r) => !r.ok) && (
+                            <ul className="mt-2 space-y-1 text-xs text-danger"><AlertTriangle className="mr-1 inline h-3 w-3" />{h.results.filter((r) => !r.ok).map((r) => <li key={r.channel_id} className="ml-4 list-disc">{r.channel}: {r.error}<ErrorHint code={r.hint} className="mt-0.5" /></li>)}</ul>
+                          )}
+                        </td></tr>
                       )}
-                    </td></tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </Table>
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+        </>
       )}
     </Card>
   );

@@ -18,7 +18,7 @@ export const koAlerts = {
   sendResolved: "해제 알림 보내기", sendResolvedDesc: "문제가 해소되면 해제 메시지를 보냅니다.", alertLang: "알림 언어", publicUrl: "관리 콘솔 주소", publicUrlHint: "알림 메시지의 링크에 사용됩니다. 예: https://corvus.example.com:9443",
   unitMin: "분", unitCount: "건", unitPeopleShort: "명", unitDays: "일", unitTimes: "배", severity: "등급", windowMin: "집계 구간", minRequests: "최소 요청 수", minRps: "최소 RPS", threshold: "임계값",
   noParams: "추가 설정 없음", rulesUnavailable: "규칙 목록을 불러올 수 없습니다",
-  history: "알림 이력", noHistory: "알림 이력이 없습니다", noHistoryDesc: "탐지 규칙에 해당하는 이벤트가 발생하면 이곳에 기록됩니다.",
+  history: "알림 이력", historySearch: "제목, 호스트, IP 또는 규칙 검색", noHistory: "알림 이력이 없습니다", noHistoryDesc: "탐지 규칙에 해당하는 이벤트가 발생하면 이곳에 기록됩니다.",
   stFiring: "발생", stResolved: "해제", stTest: "테스트", activeNow: "현재 발생 중", activeNowN: "발생 중인 알림 {n}", alViewLogs: "요청 로그 보기", alBanIp: "24시간 차단", alBanned: "{ip}을(를) 24시간 차단했습니다", alBanConfirm: "{ip}을(를) 24시간 차단할까요?", alBanConfirmDesc: "이 주소에서 오는 모든 요청이 모든 호스트에서 차단됩니다. 같은 공유 주소(사무실, 모바일 통신사)를 쓰는 사람도 함께 차단됩니다. IP 차단 메뉴에서 해제할 수 있습니다.", alViewTraffic: "트래픽 보기", alOpen: "열기", noActive: "현재 발생 중인 알림이 없습니다", since: "{t}부터",
   delivery: "전송 결과", noDelivery: "전송 대상 없음", showMessage: "메시지 보기",
   rule_error_rate: "5xx 오류율", ruled_error_rate: "호스트별 5xx 응답 비율이 기준을 넘으면 알립니다.",

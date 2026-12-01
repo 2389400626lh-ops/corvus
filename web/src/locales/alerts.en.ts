@@ -20,7 +20,7 @@ export const enAlerts: Record<keyof typeof koAlerts, string> = {
   sendResolved: "Send resolved notices", sendResolvedDesc: "Send a message when a problem clears.", alertLang: "Alert language", publicUrl: "Console URL", publicUrlHint: "Used for links in messages, e.g. https://corvus.example.com:9443",
   unitMin: "min", unitCount: "", unitPeopleShort: "", unitDays: "days", unitTimes: "×", severity: "Severity", windowMin: "Window", minRequests: "Min requests", minRps: "Min RPS", threshold: "Threshold",
   noParams: "No extra settings", rulesUnavailable: "Could not load the rule list",
-  history: "Alert history", noHistory: "No alert history", noHistoryDesc: "Events matching a detection rule are recorded here.",
+  history: "Alert history", historySearch: "Search title, host, IP or rule", noHistory: "No alert history", noHistoryDesc: "Events matching a detection rule are recorded here.",
   stFiring: "Firing", stResolved: "Resolved", stTest: "Test", activeNow: "Currently firing", activeNowN: "{n} active alerts", alViewLogs: "View requests", alBanIp: "Ban for 24 h", alBanned: "Banned {ip} for 24 hours", alBanConfirm: "Ban {ip} for 24 hours?", alBanConfirmDesc: "Every request from this address is blocked on all hosts. People behind the same shared address (an office or mobile network) are blocked too. You can lift the ban under IP bans.", alViewTraffic: "View traffic", alOpen: "Open", noActive: "No alerts are firing", since: "since {t}",
   delivery: "Delivery", noDelivery: "No recipients", showMessage: "Show message",
   rule_error_rate: "5xx error rate", ruled_error_rate: "Alerts when a host's 5xx ratio exceeds the threshold.",
