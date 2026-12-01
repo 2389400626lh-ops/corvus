@@ -92,7 +92,7 @@ function ActiveStrip({ items }: { items: AlertActive[] | null }) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={sevTone[a.severity]} dot>{t(sevKey[a.severity])}</Badge>
               <span className="font-medium">{alertTitle(t, a)}</span>
-              <span className="text-fg-subtle">{t("since", { t: relTime(new Date(toMs(a.since)).toISOString(), lang) })}</span>
+              <time className="text-fg-subtle" dateTime={new Date(toMs(a.since)).toISOString()} title={fmtDateTime(toMs(a.since), lang)}>{t("since", { t: relTime(new Date(toMs(a.since)).toISOString(), lang) })}</time>
               <span className="ml-auto flex flex-wrap gap-1.5">
                 {IP_RULES.has(a.rule) && <>
                   <Link to={`/traffic?tab=logs&range=1h&q=${encodeURIComponent(a.key)}`}><Button size="sm" variant="ghost"><Search className="h-3.5 w-3.5" />{t("alViewLogs")}</Button></Link>

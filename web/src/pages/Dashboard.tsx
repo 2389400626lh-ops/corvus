@@ -11,7 +11,7 @@ import { useI18n } from "../i18n";
 import { alertTitle } from "../lib/alerts";
 import { actionLabel, actionMeta } from "../lib/audit";
 import { useApp } from "../lib/app";
-import { cn, daysUntil, fmtCompact, fmtMs, fmtNum, fmtUptime, relTime } from "../lib/utils";
+import { cn, daysUntil, fmtCompact, fmtDateTime, fmtMs, fmtNum, fmtUptime, relTime } from "../lib/utils";
 
 const RANGES = ["5m", "15m", "1h"] as const;
 type Range = (typeof RANGES)[number];
@@ -114,7 +114,7 @@ export default function Dashboard() {
           <Kpi icon={Globe} label={t("navHosts")} loading={loadingOv} value={overview ? `${overview.proxy_hosts_enabled}/${overview.proxy_hosts}` : "–"} sub={t("enabledOfTotal")} color="rgb(var(--chart-1))" />
           <Kpi icon={Users} label={t("navRooms")} loading={loadingOv} value={fmtNum(overview?.waitrooms)} sub={`${t("kpiWaiting")} ${fmtNum(waitingNow)}`} spark={waitHist} color="rgb(var(--chart-2))" />
           <Kpi icon={ShieldCheck} label={t("navCerts")} loading={loadingOv} value={fmtNum(overview?.certificates)} sub={overview?.certificates_expiring ? t("expiringN", { n: overview.certificates_expiring }) : t("allHealthy")} color="rgb(var(--chart-3))" />
-          <Kpi icon={History} label={t("appliedVersionLabel")} loading={loadingOv} value={overview?.active_version ? `#${overview.active_version.id}` : "–"} sub={overview?.active_version ? relTime(overview.active_version.created_at, lang) : undefined} color="rgb(var(--chart-5))" />
+          <Kpi icon={History} label={t("appliedVersionLabel")} loading={loadingOv} value={overview?.active_version ? `#${overview.active_version.id}` : "–"} sub={overview?.active_version ? <time dateTime={overview.active_version.created_at} title={fmtDateTime(overview.active_version.created_at, lang)}>{relTime(overview.active_version.created_at, lang)}</time> : undefined} color="rgb(var(--chart-5))" />
         </>)}
       </div>
 
@@ -166,7 +166,7 @@ export default function Dashboard() {
               <Row label={t("gateway")}>{overview?.gateway ? <Badge tone={overview.gateway.running ? "ok" : "danger"} dot>{overview.gateway.running ? t("running") : t("stopped")}</Badge> : <span className="text-fg-subtle">–</span>}
                 {overview?.gateway?.running && overview.gateway.uptime_s != null && <span className="ml-2 text-xs text-fg-subtle num">{fmtUptime(overview.gateway.uptime_s)}</span>}</Row>
               <Row label={t("cacheDb")}><Badge tone={overview?.redis ? "ok" : "warn"} dot>{overview?.redis ? t("connected") : t("disconnected")}</Badge></Row>
-              <Row label={t("appliedVersionLabel")}>{overview?.active_version ? <><span className="num font-medium">#{overview.active_version.id}</span><span className="ml-2 text-xs text-fg-subtle">{relTime(overview.active_version.created_at, lang)}</span></> : <span className="text-fg-subtle">{t("noVersion")}</span>}</Row>
+              <Row label={t("appliedVersionLabel")}>{overview?.active_version ? <><span className="num font-medium">#{overview.active_version.id}</span><time className="ml-2 text-xs text-fg-subtle" dateTime={overview.active_version.created_at} title={fmtDateTime(overview.active_version.created_at, lang)}>{relTime(overview.active_version.created_at, lang)}</time></> : <span className="text-fg-subtle">{t("noVersion")}</span>}</Row>
               <Row label={t("navHosts")}><span className="num font-medium">{overview?.proxy_hosts_enabled}</span><span className="text-fg-subtle num"> / {overview?.proxy_hosts}</span></Row>
               <Row label={t("controlPlane")}><span className="num text-fg-muted">v{overview?.version}</span></Row>
             </>)}
@@ -188,7 +188,7 @@ export default function Dashboard() {
                       <span className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-surface"><m.icon className="h-3.5 w-3.5 text-fg-subtle" aria-hidden /></span>
                       <div className="min-w-0 flex-1 pt-px">
                         <div className="truncate text-sm font-medium text-fg">{actionLabel(a.action, lang)}</div>
-                        <div className="truncate text-xs text-fg-subtle">{[a.target, a.email || a.ip, relTime(a.ts, lang)].filter(Boolean).join(" · ")}</div>
+                        <div className="truncate text-xs text-fg-subtle">{[a.target, a.email || a.ip].filter(Boolean).map((s) => `${s} · `).join("")}<time dateTime={a.ts} title={fmtDateTime(a.ts, lang)}>{relTime(a.ts, lang)}</time></div>
                       </div>
                     </li>
                   );
