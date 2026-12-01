@@ -63,3 +63,61 @@ func TestForwardAddr(t *testing.T) {
 		}
 	}
 }
+
+func TestIsLoopback(t *testing.T) {
+	for host, want := range map[string]bool{
+		"localhost":         true,
+		"LOCALHOST":         true,
+		"app.localhost":     true,
+		"127.0.0.1":         true,
+		"127.1.2.3":         true,
+		"::1":               true,
+		"[::1]":             true,
+		"0.0.0.0":           true,
+		"0.1.2.3":           true, // 0.0.0.0/8 reaches this machine too
+		"::":                true,
+		"10.0.0.5":          false,
+		"172.18.0.1":        false,
+		"2001:db8::1":       false,
+		"example.com":       false,
+		"localhost.example": false,
+		"mylocalhost":       false,
+		"":                  false,
+	} {
+		if got := isLoopback(host); got != want {
+			t.Errorf("isLoopback(%q) = %v, want %v", host, got, want)
+		}
+	}
+}
+
+func TestHostGatewayEdgeCases(t *testing.T) {
+	noDev := filepath.Join(t.TempDir(), "missing-dev")
+	noHosts := write(t, "hosts", "127.0.0.1 localhost\n")
+	bridgeDev := write(t, "dev", "Inter-|\n lo: 0 0\n eth0: 0 0\n")
+	route := func(body string) string { return write(t, "route", "Iface\tDestination\tGateway\tFlags\n"+body) }
+
+	if gw := HostGateway(noHosts, bridgeDev, filepath.Join(t.TempDir(), "missing-route")); gw != "" {
+		t.Errorf("no route file: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, noDev, route("eth0\t00000000\t010012AC\t0003\n")); gw != "172.18.0.1" {
+		t.Errorf("missing /proc/net/dev must not mean host networking: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("")); gw != "" {
+		t.Errorf("no default route: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("eth0\t000012AC\t00000000\t0001\n")); gw != "" {
+		t.Errorf("only a non-default route: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("eth0\t00000000\t00000000\t0001\n")); gw != "" {
+		t.Errorf("a default route with gateway 0.0.0.0: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("eth0\t00000000\t0100\t0003\n")); gw != "" {
+		t.Errorf("a gateway that is not 8 hex digits: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("eth0\t00000000\t00000000\t0001\neth1\t00000000\t0101A8C0\t0003\n")); gw != "192.168.1.1" {
+		t.Errorf("the first default route with a gateway should be used: got %q", gw)
+	}
+	if gw := HostGateway(noHosts, bridgeDev, route("short line\neth0\t00000000\t010012AC\t0003\n")); gw != "172.18.0.1" {
+		t.Errorf("a malformed line should be skipped: got %q", gw)
+	}
+}
