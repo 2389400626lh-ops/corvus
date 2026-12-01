@@ -49,14 +49,23 @@ A rate limit policy caps how fast one IP may send requests to a host. Create pol
 As with bans, an IPv6 client counts by its whole `/64` network: all addresses of a `/64` share one
 budget.
 
-| Setting | Meaning |
-|---|---|
-| **Requests / s** | Average allowed rate per IP |
-| **Burst** | Extra requests allowed in a short spike |
-| **Concurrent connections per IP** | 0 = no limit |
-| **Status when limited** | Usually `429` |
-| **Observe mode** | Nothing is blocked; would-be blocks are recorded in the traffic monitor |
-| **Exempt ranges** | IPs that are never limited |
+| Setting | Default | Meaning |
+|---|---|---|
+| **Requests / s** | `10` | Average allowed rate per IP (`1–100000`) |
+| **Burst** | `20` | Extra requests allowed in a short spike (`0–100000`) |
+| **Concurrent connections per IP** | `0` | Simultaneous connections per IP (`0–100000`; `0` = no limit). Exceeding it answers with the same status code |
+| **Status when limited** | `429` | Response code for limited requests: `429`, `503` or `403` |
+| **Observe mode** | Off | Nothing is blocked; would-be blocks are recorded in the traffic monitor |
+| **Exempt ranges** | — | CIDRs that are never limited |
+| **Enabled** | On | A disabled policy limits nothing, even on hosts it is attached to |
+
+**Burst** lets a client send requests above the average rate immediately, without queuing, up to the
+burst size (nginx `burst=… nodelay`); requests beyond the burst are refused right away. With burst
+set to `0`, every request arriving faster than the rate is refused immediately.
+
+Budgets are counted **per client and per host**: attaching one policy to several proxy hosts gives
+each host its own budget rather than sharing a single bucket across them. Requests matched by an
+**Allow** rule in [security rules](rules.md) are not rate limited.
 
 !!! tip
     Start a new policy in **Observe mode**, watch the *Traffic monitor* for a few days, then turn
