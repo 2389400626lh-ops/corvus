@@ -38,8 +38,10 @@ export default function Audit() {
           <span className="ml-auto text-xs text-fg-subtle num">{t("nItems", { n: rows.length })}</span>
         </Toolbar>
         <RefreshError res={res} className="m-3" />
-        {res.loading ? <TableSkeleton cols={5} rows={8} /> : res.error && !res.data ? <div className="p-4"><ErrorBox error={res.error} /></div> : !rows.length ? (
-          <EmptyState icon={ScrollText} title={t("noAudit")} description={res.data?.length ? t("noResultsDesc") : t("noAuditDesc")} />
+        {res.loading ? <TableSkeleton cols={5} rows={8} /> : res.error && !res.data ? <div className="p-4"><ErrorBox error={res.error} /></div> : !res.data?.length ? (
+          <EmptyState icon={ScrollText} title={t("noAudit")} description={t("noAuditDesc")} />
+        ) : !rows.length ? (
+          <EmptyState icon={ScrollText} title={t("noResults")} description={t("noResultsDesc")} />
         ) : (
           <Table>
             <THead><tr><Th>{t("when")}</Th><Th>{t("action")}</Th><Th className="hidden md:table-cell">{t("target")}</Th><Th className="hidden sm:table-cell">{t("who")}</Th><Th className="hidden lg:table-cell">IP</Th><Th className="w-10"><span className="sr-only">{t("details")}</span></Th></tr></THead>

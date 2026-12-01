@@ -407,8 +407,10 @@ function EventsTab({ rules, ruleId, setRuleId }: { rules: SecurityRule[]; ruleId
         </Select></div>
         <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-fg-subtle"><ListFilter className="h-3.5 w-3.5" aria-hidden /><span className="num">{t("nItems", { n: rows.length })}</span></span>
       </Toolbar>
-      {res.loading ? <TableSkeleton cols={6} rows={8} /> : res.error && !res.data ? <div className="p-4"><ErrorBox error={res.error} /></div> : !rows.length ? (
-        <EmptyState icon={Activity} title={t("noRuleEvents")} description={res.data?.length ? t("noResultsDesc") : t("noRuleEventsDesc")} />
+      {res.loading ? <TableSkeleton cols={6} rows={8} /> : res.error && !res.data ? <div className="p-4"><ErrorBox error={res.error} /></div> : !res.data?.length ? (
+        <EmptyState icon={Activity} title={t("noRuleEvents")} description={t("noRuleEventsDesc")} />
+      ) : !rows.length ? (
+        <EmptyState icon={Activity} title={t("noResults")} description={t("noResultsDesc")} />
       ) : (
         <Table>
           <THead><tr>
