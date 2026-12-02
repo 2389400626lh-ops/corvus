@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ArrowLeftRight, CheckCircle2, FileCode2, History, Rocket, RotateCcw, XCircle } from "lucide-react";
 import { api, type DeploymentPage, type Version } from "../api";
 import { Pagination } from "../components/Pagination";
@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button";
 import { Badge, Card, CodeBlock, EmptyState, Skeleton, type Tone } from "../components/ui/display";
 import { Input, Field } from "../components/ui/form";
 import { ConfirmDialog, Modal, Sheet } from "../components/ui/overlay";
+import { TabPanel, Tabs } from "../components/ui/tabs";
 import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
@@ -27,6 +28,7 @@ export default function Deployments() {
   const [failed, setFailed] = useState<Version | null>(null);
   const [rolling, setRolling] = useState<Version | null>(null);
   const [deploying, setDeploying] = useState<string | null>(null);
+  const tabsId = useId();
   const act = useSubmit();
   const view = useSubmit();
 
@@ -106,13 +108,11 @@ export default function Deployments() {
       <Sheet open={!!files} onOpenChange={(o) => !o && setFiles(null)} width="max-w-4xl" title={files ? `${t("versionN", { n: files.v.id })} · ${t("generatedFiles")}` : ""} description={t("generatedFilesDesc")}>
         {files && (
           <div className="flex h-full flex-col">
-            <div role="tablist" aria-label={t("deployFiles")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-4 pt-3">
-              {files.names.map((n) => (
-                <button key={n} role="tab" aria-selected={files.tab === n} onClick={() => setFiles({ ...files, tab: n })}
-                  className={cn("-mb-px shrink-0 whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 font-mono text-xs transition", files.tab === n ? "border-brand text-fg" : "border-transparent text-fg-subtle hover:text-fg")}>{n}</button>
-              ))}
-            </div>
-            <div className="p-4"><CodeBlock lines code={files.files[files.tab] ?? ""} maxHeight="calc(100dvh - 12rem)" /></div>
+            <Tabs id={tabsId} label={t("deployFiles")} value={files.tab} onChange={(n) => setFiles({ ...files, tab: n })}
+              className="shrink-0 overflow-x-auto px-4 pt-3"
+              tabClassName="-mb-px shrink-0 whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 font-mono text-xs transition"
+              tabs={files.names.map((n) => ({ key: n, label: n }))} />
+            <TabPanel id={tabsId} tab={files.tab} className="p-4"><CodeBlock lines code={files.files[files.tab] ?? ""} maxHeight="calc(100dvh - 12rem)" /></TabPanel>
           </div>
         )}
       </Sheet>

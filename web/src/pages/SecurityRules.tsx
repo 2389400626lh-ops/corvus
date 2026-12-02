@@ -1,5 +1,5 @@
 import { ManagedRulesCard, TemplateSheet } from "../components/RuleTemplates";
-import { useEffect, useMemo, useRef, useState, type Dispatch, type DragEvent, type KeyboardEvent, type SetStateAction } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type DragEvent, type KeyboardEvent, type SetStateAction } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -14,6 +14,7 @@ import { Field, FormSection, IdField, Input, SearchInput, Segmented, Select, Swi
 import { MultiPicker } from "../components/ui/picker";
 import { ConfirmDialog, RowMenu, Sheet, SheetCancel, Tip, useDirty } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr } from "../components/ui/table";
+import { TabPanel, Tabs } from "../components/ui/tabs";
 import { useResource, type Resource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { useI18n, type Key, type TFn } from "../i18n";
@@ -69,6 +70,7 @@ type Tab = "rules" | "events";
 export default function SecurityRules() {
   const { t } = useI18n();
   const { can } = useCan();
+  const tabsId = useId();
   const [tab, setTab] = useState<Tab>("rules");
   const [eventRule, setEventRule] = useState<number | "">("");
   const list = useResource<SecurityRule[]>("/api/security-rules", { poll: 20000 });
@@ -89,21 +91,19 @@ export default function SecurityRules() {
             ? <Tip label={t("rulesLimitReached", { n: LIMITS.rules })}><span><Button variant="primary" disabled><Plus className="h-4 w-4" />{t("addRule")}</Button></span></Tip>
             : <div className="flex gap-2"><Button onClick={() => setTplOpen(true)}><FileStack className="h-4 w-4" />{t("fromTemplate")}</Button><Button variant="primary" onClick={() => openEditor()}><Plus className="h-4 w-4" />{t("addRule")}</Button></div>
         )} />
-      <div role="tablist" aria-label={t("navSecurityRules")} className="mb-4 flex gap-1 border-b border-line">
-        {([["rules", t("tabSecRules"), ShieldBan], ["events", t("tabRuleEvents"), Activity]] as const).map(([k, l, I]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cn("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition", tab === k ? "border-brand text-fg" : "border-transparent text-fg-subtle hover:text-fg")}>
-            <I className="h-4 w-4" aria-hidden />{l}
-          </button>
-        ))}
-      </div>
-      {tab === "rules" ? (
-        <RulesTab list={list} lists={lists.data} hosts={hosts.data} geo={geo} onEdit={openEditor}
-          onEvents={(id) => { setEventRule(id); setTab("events"); }} />
-      ) : (
-        <EventsTab rules={list.data ?? []} ruleId={eventRule} setRuleId={setEventRule} />
-      )}
-      {tab === "rules" && <ManagedRulesCard />}
+      <Tabs id={tabsId} label={t("navSecurityRules")} className="mb-4" iconClassName="h-4 w-4" value={tab} onChange={setTab}
+        tabs={[{ key: "rules", label: t("tabSecRules"), icon: ShieldBan }, { key: "events", label: t("tabRuleEvents"), icon: Activity }]} />
+      <TabPanel id={tabsId} tab={tab}>
+        {tab === "rules" ? (
+          <>
+            <RulesTab list={list} lists={lists.data} hosts={hosts.data} geo={geo} onEdit={openEditor}
+              onEvents={(id) => { setEventRule(id); setTab("events"); }} />
+            <ManagedRulesCard />
+          </>
+        ) : (
+          <EventsTab rules={list.data ?? []} ruleId={eventRule} setRuleId={setEventRule} />
+        )}
+      </TabPanel>
       <TemplateSheet open={tplOpen} onClose={() => setTplOpen(false)} hosts={hosts.data} lists={lists.data}
         onCreated={() => { list.reload(); window.dispatchEvent(new Event("corvus:refresh")); }} />
       <RuleSheet editing={editing} setEditing={setEditing} lists={lists.data} hosts={hosts.data} geoipAvailable={geo.data ? !!geo.data.available : null}

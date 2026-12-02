@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Activity, AlertOctagon, Ban, BadgeCheck, Copy, Download, Gauge, Hourglass, ListFilter, LogIn, Puzzle, Radio, ScrollText, ServerCrash, TimerReset, type LucideIcon } from "lucide-react";
 import { getText, type EventKind, type HostTraffic, type LogLine, type PathTraffic, type Timeseries, type TrafficEvent, type TrafficSummary } from "../api";
 import { ChartLegend, StackBar, TimeChart, type Series } from "../components/charts";
@@ -9,6 +9,7 @@ import { Button } from "../components/ui/button";
 import { Badge, Card, CardHeader, ComingSoon, EmptyState, Skeleton, TableSkeleton, type Tone } from "../components/ui/display";
 import { SearchInput, Segmented, Select, Switch } from "../components/ui/form";
 import { Table, THead, Td, Th, Tr, clickableRow } from "../components/ui/table";
+import { TabPanel, Tabs } from "../components/ui/tabs";
 import { useResource } from "../hooks/useResource";
 import { useI18n, type Key } from "../i18n";
 import { cn, copyText, download, fmtBytes, fmtClock, fmtCompact, fmtDateTime, fmtMs, fmtNum, toMs } from "../lib/utils";
@@ -42,6 +43,7 @@ export default function Traffic() {
   const [params] = useSearchParams();
   const [range, setRange] = useState<Range>(() => (RANGES as readonly string[]).includes(params.get("range") ?? "") ? (params.get("range") as Range) : "15m");
   const [host, setHost] = useState(() => params.get("host") ?? "");
+  const tabsId = useId();
   const [tab, setTab] = useState<Tab>(() => (params.get("tab") === "logs" || params.get("tab") === "events" ? params.get("tab") as Tab : "overview"));
   const initialQ = params.get("q") ?? "";
   const [live, setLive] = useState(true);
@@ -70,18 +72,14 @@ export default function Traffic() {
           </label>
         </div>} />
 
-      <div role="tablist" aria-label={t("trafficViews")} className="mb-4 flex gap-1 border-b border-line">
-        {([["overview", t("tabOverview"), Activity], ["logs", t("tabLogs"), ScrollText], ["events", t("tabEvents"), AlertOctagon]] as const).map(([k, l, I]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cn("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition", tab === k ? "border-brand text-fg" : "border-transparent text-fg-subtle hover:text-fg")}>
-            <I className="h-3.5 w-3.5" aria-hidden />{l}
-          </button>
-        ))}
-      </div>
+      <Tabs id={tabsId} label={t("trafficViews")} className="mb-4" value={tab} onChange={setTab}
+        tabs={[{ key: "overview", label: t("tabOverview"), icon: Activity }, { key: "logs", label: t("tabLogs"), icon: ScrollText }, { key: "events", label: t("tabEvents"), icon: AlertOctagon }]} />
 
-      {tab === "overview" && <Overview qs={qs} filtered={!!host} poll={poll} summary={summary.data} loading={summary.loading} error={summary.error} hosts={hostsRes.data} hostsLoading={hostsRes.loading} onHost={setHost} />}
-      {tab === "logs" && <Logs qs={qs} poll={poll} initialQ={initialQ} />}
-      {tab === "events" && <Events qs={qs} poll={poll} />}
+      <TabPanel id={tabsId} tab={tab}>
+        {tab === "overview" && <Overview qs={qs} filtered={!!host} poll={poll} summary={summary.data} loading={summary.loading} error={summary.error} hosts={hostsRes.data} hostsLoading={hostsRes.loading} onHost={setHost} />}
+        {tab === "logs" && <Logs qs={qs} poll={poll} initialQ={initialQ} />}
+        {tab === "events" && <Events qs={qs} poll={poll} />}
+      </TabPanel>
     </>
   );
 }

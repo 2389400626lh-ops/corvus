@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { Activity, AlertTriangle, Ban, Bell, BellRing, Check, ChevronDown, FlaskConical, Hash, MessageSquare, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Search, Users, Webhook, X, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Badge, Callout, Card, CardHeader, ComingSoon, EmptyState, Skeleton, Tab
 import { Field, FormSection, IdField, Input, NumberInput, SearchInput, Segmented, Select, Switch, SwitchRow, fieldErr } from "../components/ui/form";
 import { ConfirmDialog, RowMenu, Sheet, SheetCancel, Tip, tipTrigger, useDirty } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr, clickableRow } from "../components/ui/table";
+import { TabPanel, Tabs } from "../components/ui/tabs";
 import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { alertTitle } from "../lib/alerts";
@@ -44,6 +45,7 @@ const ruleKeys: Record<string, true> = Object.fromEntries(RULE_IDS.map((r) => [`
 
 export default function Alerts() {
   const { t } = useI18n();
+  const tabsId = useId();
   const [tab, setTab] = useState<"channels" | "rules" | "history">("channels");
   const active = useResource<AlertActive[]>("/api/alerts/active", { poll: 10000 });
   const channels = useResource<AlertChannel[]>("/api/alerts/channels");
@@ -51,20 +53,17 @@ export default function Alerts() {
   if (channels.missing) {
     return (<><PageHeader title={t("navAlerts")} description={t("alertsDesc")} /><Card><ComingSoon icon={Bell} /></Card></>);
   }
-  const tabs = [["channels", t("tabChannels")], ["rules", t("tabRules")], ["history", t("tabHistory")]] as const;
   return (
     <>
       <PageHeader title={t("navAlerts")} description={t("alertsDesc")} />
       <ActiveStrip items={active.data} />
-      <div role="tablist" aria-label={t("alertViews")} className="mb-4 flex gap-1 border-b border-line">
-        {tabs.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cn("-mb-px border-b-2 px-3.5 py-2.5 text-sm font-medium transition", tab === k ? "border-brand text-fg" : "border-transparent text-fg-subtle hover:text-fg")}>{l}</button>
-        ))}
-      </div>
-      {tab === "channels" && <Channels res={channels} />}
-      {tab === "rules" && <Rules />}
-      {tab === "history" && <History />}
+      <Tabs id={tabsId} label={t("alertViews")} className="mb-4" value={tab} onChange={setTab}
+        tabs={[{ key: "channels", label: t("tabChannels") }, { key: "rules", label: t("tabRules") }, { key: "history", label: t("tabHistory") }]} />
+      <TabPanel id={tabsId} tab={tab}>
+        {tab === "channels" && <Channels res={channels} />}
+        {tab === "rules" && <Rules />}
+        {tab === "history" && <History />}
+      </TabPanel>
     </>
   );
 }
