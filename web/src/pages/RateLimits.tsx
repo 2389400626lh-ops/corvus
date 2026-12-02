@@ -8,11 +8,21 @@ import { FormSection, IdField, Input, NumberInput, SearchInput, Select, Switch, 
 import { ConfirmDialog, RowMenu, Sheet } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
+import { SortTh } from "../components/hosts";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
 
 type Form = Omit<RateLimit, "id" | "hosts">;
 const blank: Form = { name: "", requests_per_second: 10, burst: 20, max_connections: 0, status_code: 429, dry_run: false, exempt_cidrs: [], enabled: true };
+type RateLimitSort = { key: "name" | "rps" | "hosts"; dir: 1 | -1 };
+
+// Policies without a host count stay last in both directions.
+function sortRateLimits(a: RateLimit, b: RateLimit, s: RateLimitSort): number {
+  if (s.key === "name") return a.name.localeCompare(b.name) * s.dir;
+  if (s.key === "rps") return (a.requests_per_second - b.requests_per_second) * s.dir;
+  if (a.hosts == null || b.hosts == null) return (a.hosts == null ? 1 : 0) - (b.hosts == null ? 1 : 0);
+  return (a.hosts - b.hosts) * s.dir;
+}
 const pick = (r: RateLimit): Form => ({ name: r.name, requests_per_second: r.requests_per_second, burst: r.burst, max_connections: r.max_connections, status_code: r.status_code, dry_run: r.dry_run, exempt_cidrs: r.exempt_cidrs ?? [], enabled: r.enabled });
 
 // The only status codes the control plane accepts when a request is rate limited
@@ -33,7 +43,13 @@ export default function RateLimits() {
   const { busy, error, setError, run } = useSubmit();
   const row = useSubmit({ toastAll: true });
 
-  const filtered = useMemo(() => (list.data ?? []).filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())), [list.data, q]);
+  const [sort, setSort] = useState<RateLimitSort | null>(null);
+  const filtered = useMemo(() => {
+    const rows = (list.data ?? []).filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
+    if (sort) rows.sort((a, b) => sortRateLimits(a, b, sort));
+    return rows;
+  }, [list.data, q, sort]);
+  const toggleSort = (key: RateLimitSort["key"]) => setSort((cur) => (cur?.key !== key ? { key, dir: 1 } : cur.dir === 1 ? { key, dir: -1 } : null));
   const open = (r?: RateLimit) => { setError(null); setEditing({ id: r?.id ?? null, form: r ? pick(r) : { ...blank } }); };
   const done = () => { list.reload(); window.dispatchEvent(new Event("corvus:refresh")); };
 
@@ -66,7 +82,7 @@ export default function RateLimits() {
             <EmptyState icon={Gauge} title={t("noRateLimits")} description={t("noRateLimitsDesc")} action={can ? <Button variant="primary" onClick={() => open()}><Plus className="h-4 w-4" />{t("addRateLimit")}</Button> : undefined} />
           ) : !filtered.length ? <EmptyState icon={Gauge} title={t("noResults")} description={t("noResultsDesc")} /> : (
             <Table>
-              <THead><tr><Th>{t("name")}</Th><Th>{t("rpsLimit")}</Th><Th className="hidden md:table-cell">{t("burst")}</Th><Th className="hidden lg:table-cell">{t("maxConn")}</Th><Th className="hidden md:table-cell">{t("mode")}</Th><Th className="hidden sm:table-cell">{t("navHosts")}</Th><Th>{t("status")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
+              <THead><tr><SortTh label={t("name")} k="name" sort={sort} onSort={toggleSort} /><SortTh label={t("rpsLimit")} k="rps" sort={sort} onSort={toggleSort} /><Th className="hidden md:table-cell">{t("burst")}</Th><Th className="hidden lg:table-cell">{t("maxConn")}</Th><Th className="hidden md:table-cell">{t("mode")}</Th><SortTh label={t("navHosts")} k="hosts" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" /><Th>{t("status")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
               <tbody>
                 {filtered.map((r) => (
                   <Tr key={r.id}>
