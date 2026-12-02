@@ -115,3 +115,34 @@ matches are also listed under **Security rules → Rule events**.
 
 `/metrics` on the admin port exports Prometheus metrics. Create an [API token](users.md#api-tokens)
 with the *Viewer* role and scrape with `Authorization: Bearer <token>`.
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `corvus_build_info` | `version` | Corvus build information (always `1`) |
+| `corvus_config_version` | — | ID of the active (deployed) configuration version |
+| `corvus_gateway_up` | — | Whether the gateway (OpenResty) is running |
+| `corvus_redis_up` | — | Whether the cache DB (access queue state) is reachable |
+| `corvus_requests_total` | `host`, `class` (`2xx`, `3xx`, `4xx`, `5xx`) | Requests seen by the gateway |
+| `corvus_blocked_total` | `host`, `kind` (`exploit`, `rule`, `body`, `rate_limit`) | Requests blocked by the gateway |
+| `corvus_request_duration_seconds` | `host`, `quantile` (`0.5`, `0.95`, `0.99`) | Request latency quantiles over the last 5 minutes |
+| `corvus_security_rule_hits_24h` | `rule_id` | Security rule matches in the last 24 hours |
+| `corvus_access_queue_waiting` | `room` | Visitors waiting in the access queue |
+| `corvus_access_queue_active` | `room` | Visitors currently admitted (active) in the access queue |
+| `corvus_certificate_expiry_seconds` | `certificate`, `id` | Certificate expiry as a Unix timestamp (seconds) |
+
+`corvus_certificate_expiry_seconds` exports the expiry time as a Unix timestamp rather than a
+remaining duration, so subtract `time()` in alert expressions (for example, to alert within 14 days):
+
+```promql
+corvus_certificate_expiry_seconds - time() < 14 * 86400
+```
+
+Example scrape configuration:
+
+```yaml
+scrape_configs:
+  - job_name: corvus
+    scheme: https
+    authorization: { credentials: cvs_... }
+    static_configs: [{ targets: ["corvus.example.com:9443"] }]
+```

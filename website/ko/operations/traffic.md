@@ -112,3 +112,34 @@ IP 마스킹**을 켜면 트래픽 관제에서 내보낸 파일의 IP도 가려
 
 관리 포트의 `/metrics`가 Prometheus 메트릭을 내보냅니다. *조회자* 권한으로 [API 토큰](users.md#api-tokens)을
 만들고 `Authorization: Bearer <token>`으로 수집하세요.
+
+| 메트릭 | 레이블 | 설명 |
+|---|---|---|
+| `corvus_build_info` | `version` | Corvus 빌드 정보(항상 `1`) |
+| `corvus_config_version` | — | 활성(배포된) 설정 버전 ID |
+| `corvus_gateway_up` | — | 게이트웨이(OpenResty) 실행 여부 |
+| `corvus_redis_up` | — | 캐시 DB(접속 대기열 상태) 연결 가능 여부 |
+| `corvus_requests_total` | `host`, `class` (`2xx`, `3xx`, `4xx`, `5xx`) | 게이트웨이가 처리한 요청 수 |
+| `corvus_blocked_total` | `host`, `kind` (`exploit`, `rule`, `body`, `rate_limit`) | 게이트웨이가 차단한 요청 수 |
+| `corvus_request_duration_seconds` | `host`, `quantile` (`0.5`, `0.95`, `0.99`) | 최근 5분간 호스트별 요청 지연 시간 분위수 |
+| `corvus_security_rule_hits_24h` | `rule_id` | 최근 24시간 보안 규칙 일치 횟수 |
+| `corvus_access_queue_waiting` | `room` | 접속 대기열에서 대기 중인 방문자 수 |
+| `corvus_access_queue_active` | `room` | 접속 대기열에서 현재 입장(활성) 중인 방문자 수 |
+| `corvus_certificate_expiry_seconds` | `certificate`, `id` | 인증서 만료 시각(Unix 타임스탬프, 초) |
+
+`corvus_certificate_expiry_seconds`는 남은 기간이 아니라 만료 시각을 Unix 타임스탬프로 내보내므로,
+경고 식에서는 `time()`을 빼야 합니다(예: 만료 14일 이내 경고):
+
+```promql
+corvus_certificate_expiry_seconds - time() < 14 * 86400
+```
+
+수집 설정 예시:
+
+```yaml
+scrape_configs:
+  - job_name: corvus
+    scheme: https
+    authorization: { credentials: cvs_... }
+    static_configs: [{ targets: ["corvus.example.com:9443"] }]
+```
