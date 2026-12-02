@@ -3,6 +3,7 @@ import { Activity, Copy, KeySquare, Lock, Plus, ShieldAlert, Trash2 } from "luci
 import { toast } from "sonner";
 import { api } from "../api";
 import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
+import { SortTh } from "../components/hosts";
 import { Button } from "../components/ui/button";
 import { Badge, Callout, Card, CardHeader, ComingSoon, EmptyState, TableSkeleton } from "../components/ui/display";
 import { FormSection, IdField, Input, SearchInput, Select, fieldErr } from "../components/ui/form";
@@ -11,6 +12,7 @@ import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useI18n } from "../i18n";
 import { roleKey, useCan, type Role } from "../lib/rbac";
+import { sortTokens, toggleTokenSort, type TokenSort } from "../lib/tokenSort";
 import { copyText, fmtDateTime, relTime } from "../lib/utils";
 
 export interface ApiToken {
@@ -67,10 +69,14 @@ export default function ApiTokens() {
   const { busy, error, setError, run } = useSubmit();
   const row = useSubmit();
 
+  const [sort, setSort] = useState<TokenSort | null>(null);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (list.data ?? []).filter((x) => !s || `${x.name} ${x.prefix}`.toLowerCase().includes(s));
-  }, [list.data, q]);
+    const r = (list.data ?? []).filter((x) => !s || `${x.name} ${x.prefix}`.toLowerCase().includes(s));
+    if (sort) r.sort((a, b) => sortTokens(a, b, sort));
+    return r;
+  }, [list.data, q, sort]);
+  const toggleSort = (key: TokenSort["key"]) => setSort((cur) => toggleTokenSort(cur, key));
 
   if (!isAdmin) {
     return (<><PageHeader title={t("navApiTokens")} description={t("tokensDesc")} />
@@ -103,8 +109,8 @@ export default function ApiTokens() {
           ) : !rows.length ? <EmptyState icon={KeySquare} title={t("noResults")} description={t("noResultsDesc")} /> : (
             <Table>
               <THead><tr>
-                <Th>{t("tokName")}</Th><Th className="hidden sm:table-cell">{t("tokPrefix")}</Th><Th>{t("role")}</Th>
-                <Th className="hidden lg:table-cell">{t("tokCreatedBy")}</Th><Th className="hidden md:table-cell">{t("tokLastUsed")}</Th><Th>{t("tokExpires")}</Th>
+                <SortTh label={t("tokName")} k="name" sort={sort} onSort={toggleSort} /><Th className="hidden sm:table-cell">{t("tokPrefix")}</Th><Th>{t("role")}</Th>
+                <Th className="hidden lg:table-cell">{t("tokCreatedBy")}</Th><SortTh label={t("tokLastUsed")} k="lastUsed" sort={sort} onSort={toggleSort} className="hidden md:table-cell" /><SortTh label={t("tokExpires")} k="expires" sort={sort} onSort={toggleSort} />
                 <Th className="w-12"><span className="sr-only">{t("actions")}</span></Th>
               </tr></THead>
               <tbody>
