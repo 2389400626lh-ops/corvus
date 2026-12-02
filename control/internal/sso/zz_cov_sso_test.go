@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"corvus/control/internal/validate"
 )
@@ -163,28 +164,6 @@ func TestCovCheckIssuer(t *testing.T) {
 	}
 }
 
-func TestCovBlockedIP(t *testing.T) {
-	cases := []struct {
-		ip    string
-		local bool
-		want  bool
-	}{
-		{"127.0.0.1", false, true},
-		{"127.0.0.1", true, false},
-		{"169.254.169.254", true, true},
-		{"0.0.0.0", false, true},
-		{"224.0.0.1", false, true},
-		{"10.1.2.3", false, false},
-		{"8.8.8.8", false, false},
-		{"fe80::1", false, true},
-	}
-	for _, c := range cases {
-		if got := blockedIP(net.ParseIP(c.ip), c.local); got != c.want {
-			t.Errorf("blockedIP(%s, %v) = %v", c.ip, c.local, got)
-		}
-	}
-}
-
 type fakeRT struct {
 	body string
 	err  error
@@ -215,8 +194,22 @@ func TestCovGuardTransport(t *testing.T) {
 	if _, err := get(g, "https://127.0.0.1/x"); err == nil {
 		t.Fatal("loopback is blocked for a remote issuer")
 	}
+	for _, u := range []string{"https://[fe80::1%25eth0]/x", "https://[64:ff9b::a9fe:a9fe]/x", "https://[2002:a9fe:a9fe::1]/x", "https://[::ffff:127.0.0.1]/x", "https://[::]/x", "https://224.0.0.1/x"} {
+		if _, err := get(g, u); err == nil || !strings.Contains(err.Error(), "not allowed") {
+			t.Fatalf("%s: %v", u, err)
+		}
+	}
 	if base.n != 0 {
 		t.Fatal("refused requests must not reach the network")
+	}
+	if _, err := get(g, "https://10.1.2.3/x"); err != nil {
+		t.Fatalf("private address: %v", err)
+	}
+	if _, err := get(&guardTransport{base: base, local: true}, "https://127.0.0.1/x"); err != nil {
+		t.Fatalf("loopback for a local issuer: %v", err)
+	}
+	if base.n != 2 {
+		t.Fatal("allowed requests must reach the base transport")
 	}
 	resp, err := get(g, "https://idp.example.com/x")
 	if err != nil {
@@ -317,6 +310,47 @@ func TestCovNewHTTPClientAndDiscover(t *testing.T) {
 	remote := NewHTTPClient("https://idp.example.com")
 	if _, err := remote.Get("https://127.0.0.1:1/"); err == nil || !strings.Contains(err.Error(), "not allowed") {
 		t.Fatalf("loopback from a remote client: %v", err)
+	}
+}
+
+// The dial hook is the only check for names and for whatever a name resolves to,
+// so it is driven directly: guardTransport would stop the literals first.
+func TestCovDialGuard(t *testing.T) {
+	dial := func(c *http.Client, addr string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		conn, err := c.Transport.(*guardTransport).base.(*http.Transport).DialContext(ctx, "tcp", addr)
+		if err == nil {
+			_ = conn.Close()
+		}
+		return err
+	}
+	remote := NewHTTPClient("https://idp.example.com")
+	for _, addr := range []string{"127.0.0.1:1", "localhost:1", "169.254.169.254:80", "0.0.0.0:1"} {
+		if err := dial(remote, addr); err == nil || !strings.Contains(err.Error(), "not allowed") {
+			t.Errorf("%s from a remote issuer: %v", addr, err)
+		}
+	}
+	if l, err := net.Listen("tcp6", "[::1]:0"); err != nil {
+		t.Log("no IPv6 here, skipping the IPv6 destinations")
+	} else {
+		_ = l.Close()
+		// a zoned literal, and the metadata address behind NAT64 and 6to4
+		for _, addr := range []string{"[fe80::1%lo]:1", "[64:ff9b::a9fe:a9fe]:80", "[2002:a9fe:a9fe::1]:80", "[::1]:1"} {
+			if err := dial(remote, addr); err == nil || !strings.Contains(err.Error(), "not allowed") {
+				t.Errorf("%s from a remote issuer: %v", addr, err)
+			}
+		}
+	}
+
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	addr := strings.TrimPrefix(srv.URL, "http://")
+	if err := dial(NewHTTPClient("http://localhost:8080"), addr); err != nil {
+		t.Errorf("loopback for a local issuer: %v", err)
+	}
+	if err := dial(remote, addr); err == nil || !strings.Contains(err.Error(), "not allowed") {
+		t.Errorf("a listening loopback port from a remote issuer: %v", err)
 	}
 }
 
