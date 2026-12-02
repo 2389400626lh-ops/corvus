@@ -27,7 +27,7 @@ All conditions in a group must match (**and**); any one group may match (**or**)
 | Field | Example |
 |---|---|
 | IP | `203.0.113.0/24`, or an [IP list](ip-lists.md) (lists from a URL may hold [millions of entries](ip-lists.md#large-blocklists)) |
-| Country | `CN`, `RU` (uses the built-in country database) |
+| Country | `CN`, `RU` (uses the [country database](#country-database)) |
 | Host, path, query | path *starts with* `/admin` |
 | Method | `POST` |
 | Header, Referer, User-Agent | User-Agent *contains* `curl` |
@@ -73,3 +73,22 @@ optionally ignoring case.
 
 **Rule events** (tab on the same page) lists every request a rule matched, newest first, with IP,
 country, host and path. Start new rules as **Log**, check the events, then switch to **Block**.
+
+## Country database { #country-database }
+
+Country conditions need to know which country an IP address belongs to. Corvus does not ship this
+data. It downloads the free [DB-IP](https://db-ip.com) *IP to Country Lite* database (licensed
+CC BY 4.0) when it starts, if the database is missing or more than a month old, and checks again
+every day. To download from a mirror instead, set
+[`CORVUS_GEOIP_URL`](../reference/configuration.md); to turn the downloads off, set
+[`CORVUS_GEOIP`](../reference/configuration.md) to `off`.
+
+The **Country database** card below the list of rules shows the status, when the database was last
+updated, the number of IP ranges, the source and the last update error. Administrators can press
+**Update now** to download it again right away.
+
+While the database is unavailable, country conditions never match, so they cannot block a visitor
+by mistake. This is the case on a server without internet access, or before the first download has
+finished. When an enabled rule uses a country condition and the database is unavailable, a warning
+appears at the top of the page. Press **Update now**, or point `CORVUS_GEOIP_URL` at a mirror the
+server can reach. The conditions start to match as soon as the database is ready.

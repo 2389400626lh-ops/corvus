@@ -89,8 +89,8 @@ and are not asked again for 24 hours by default. See
 
 ### Can I block countries?
 
-Yes. Security rules can match the visitor's country (a country database is built in) and block,
-challenge or only log the request. See [Security rules](security/rules.md).
+Yes. Security rules can match the visitor's country (using a downloaded country database) and block,
+challenge or only log the request. See [Security rules](security/rules.md#country-database).
 
 ### Is the admin console exposed to the internet?
 
