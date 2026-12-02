@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Activity, AlertOctagon, Ban, BadgeCheck, Download, Gauge, Hourglass, ListFilter, LogIn, Puzzle, Radio, ScrollText, ServerCrash, TimerReset, type LucideIcon } from "lucide-react";
+import { Activity, AlertOctagon, Ban, BadgeCheck, Copy, Download, Gauge, Hourglass, ListFilter, LogIn, Puzzle, Radio, ScrollText, ServerCrash, TimerReset, type LucideIcon } from "lucide-react";
 import { getText, type EventKind, type HostTraffic, type LogLine, type PathTraffic, type Timeseries, type TrafficEvent, type TrafficSummary } from "../api";
 import { ChartLegend, StackBar, TimeChart, type Series } from "../components/charts";
 import { ErrorBox, PageHeader, RefreshError, Toolbar, useSubmit } from "../components/common";
@@ -10,7 +11,7 @@ import { SearchInput, Segmented, Select, Switch } from "../components/ui/form";
 import { Table, THead, Td, Th, Tr, clickableRow } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useI18n, type Key } from "../i18n";
-import { cn, download, fmtBytes, fmtClock, fmtCompact, fmtDateTime, fmtMs, fmtNum, toMs } from "../lib/utils";
+import { cn, copyText, download, fmtBytes, fmtClock, fmtCompact, fmtDateTime, fmtMs, fmtNum, toMs } from "../lib/utils";
 
 const RANGES = ["5m", "15m", "1h", "6h", "24h"] as const;
 type Range = (typeof RANGES)[number];
@@ -248,11 +249,11 @@ function Logs({ qs, poll, initialQ = "" }: { qs: string; poll: number; initialQ?
                   <td colSpan={7} className="px-4 py-3">
                     <dl className="grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[max-content_1fr]">
                       <LogField label={t("when")}>{fmtDateTime(toMs(l.ts), lang)}</LogField>
-                      <LogField label={t("request")}>{l.method} {l.host}{l.path}</LogField>
-                      <LogField label="IP">{l.ip}</LogField>
+                      <LogField label={t("request")} copy={`${l.host}${l.path}`}>{l.method} {l.host}{l.path}</LogField>
+                      <LogField label="IP" copy={l.ip}>{l.ip}</LogField>
                       {l.wr && <LogField label={t("waitroom")}>{l.wr}</LogField>}
                       {l.rule && <LogField label={t("rule")}>{l.rule}</LogField>}
-                      <LogField label="User-Agent">{l.ua || "–"}</LogField>
+                      <LogField label="User-Agent" copy={l.ua || undefined}>{l.ua || "–"}</LogField>
                       <LogField label={t("referrer")}>{l.ref || "–"}</LogField>
                       {l.utm_source && <LogField label="utm_source">{l.utm_source}</LogField>}
                       {l.utm_medium && <LogField label="utm_medium">{l.utm_medium}</LogField>}
@@ -271,11 +272,21 @@ function Logs({ qs, poll, initialQ = "" }: { qs: string; poll: number; initialQ?
   );
 }
 
-function LogField({ label, children }: { label: string; children: ReactNode }) {
+function LogField({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
+  const { t } = useI18n();
   return (
     <>
       <dt className="text-fg-subtle">{label}</dt>
-      <dd className="break-all font-mono text-fg-muted">{children}</dd>
+      <dd className="break-all font-mono text-fg-muted">
+        {children}
+        {copy && (
+          <button type="button" aria-label={`${t("copy")}: ${label}`} title={t("copy")}
+            onClick={async () => { if (await copyText(copy)) toast.success(t("copied")); else toast.error(t("copyFailed")); }}
+            className="ml-1.5 inline-flex rounded p-0.5 align-middle text-fg-subtle hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+            <Copy className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        )}
+      </dd>
     </>
   );
 }
