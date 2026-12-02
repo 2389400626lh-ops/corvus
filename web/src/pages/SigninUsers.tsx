@@ -3,6 +3,7 @@ import { Copy, LogIn, LogOut, Pencil, Plus, ShieldOff, Trash2, UsersRound, Wand2
 import { toast } from "sonner";
 import { api, type SigninGroup, type SigninUser } from "../api";
 import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
+import { SortTh } from "../components/hosts";
 import { Button } from "../components/ui/button";
 import { Badge, Card, CardHeader, ComingSoon, EmptyState, TableSkeleton } from "../components/ui/display";
 import { FormSection, IdField, Input, SearchInput, SwitchRow, fieldErr } from "../components/ui/form";
@@ -12,6 +13,7 @@ import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useI18n } from "../i18n";
 import { useCan } from "../lib/rbac";
+import { sortSigninUsers, toggleSort, type SigninUserSort } from "../lib/signinUserSort";
 import { copyText, fmtDateTime, genPassword, relTime } from "../lib/utils";
 
 interface UserForm { username: string; password: string; totp_required: boolean; enabled: boolean; note: string; group_ids: number[] }
@@ -41,10 +43,14 @@ export default function SigninUsers() {
   const userName = useMemo(() => new Map((users.data ?? []).map((u) => [u.id, u.username])), [users.data]);
   const groupOptions = useMemo(() => (groups.data ?? []).map((g) => ({ value: String(g.id), label: g.name })), [groups.data]);
   const userOptions = useMemo(() => (users.data ?? []).map((u) => ({ value: String(u.id), label: u.username })), [users.data]);
+  const [sort, setSort] = useState<SigninUserSort | null>(null);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (users.data ?? []).filter((u) => !s || `${u.username} ${u.note}`.toLowerCase().includes(s));
-  }, [users.data, q]);
+    const matched = (users.data ?? []).filter((u) => !s || `${u.username} ${u.note}`.toLowerCase().includes(s));
+    if (sort) matched.sort((a, b) => sortSigninUsers(a, b, sort));
+    return matched;
+  }, [users.data, q, sort]);
+  const onSort = (key: SigninUserSort["key"]) => setSort((cur) => toggleSort(cur, key));
 
   // memberships live on both sides: reload both after any change
   const reload = () => { users.reload(); groups.reload(); };
@@ -96,8 +102,8 @@ export default function SigninUsers() {
           ) : !rows.length ? <EmptyState icon={LogIn} title={t("noResults")} description={t("noResultsDesc")} /> : (
             <Table>
               <THead><tr>
-                <Th>{t("username")}</Th><Th className="hidden md:table-cell">{t("siGroupsCol")}</Th><Th className="hidden sm:table-cell">{t("siTwoStep")}</Th>
-                <Th className="hidden lg:table-cell">{t("lastLogin")}</Th><Th>{t("status")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th>
+                <SortTh label={t("username")} k="username" sort={sort} onSort={onSort} /><Th className="hidden md:table-cell">{t("siGroupsCol")}</Th><Th className="hidden sm:table-cell">{t("siTwoStep")}</Th>
+                <SortTh label={t("lastLogin")} k="lastLogin" sort={sort} onSort={onSort} className="hidden lg:table-cell" /><Th>{t("status")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th>
               </tr></THead>
               <tbody>
                 {rows.map((u) => (
