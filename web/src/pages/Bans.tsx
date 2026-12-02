@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Ban, Copy, Lock, Plus, Save, ShieldOff } from "lucide-react";
 import { api } from "../api";
 import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
 import { Button } from "../components/ui/button";
 import { Badge, Callout, Card, EmptyState, TableSkeleton } from "../components/ui/display";
-import { Field, FormSection, IdField, Input, NumberInput, Select, SwitchRow, TagInput, fieldErr } from "../components/ui/form";
+import { Field, FormSection, IdField, Input, NumberInput, SearchInput, Select, SwitchRow, TagInput, fieldErr } from "../components/ui/form";
 import { ConfirmDialog, Sheet } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
@@ -29,6 +29,7 @@ export default function Bans() {
   const [s, setS] = useState<AutoBan | null>(null);
   const [adding, setAdding] = useState<{ ip: string; duration: number; reason: string } | null>(null);
   const [lifting, setLifting] = useState<IPBan | null>(null);
+  const [q, setQ] = useState("");
   const saveSettings = useSubmit();
   const addBan = useSubmit();
   const lift = useSubmit();
@@ -37,6 +38,12 @@ export default function Bans() {
     const r = await perm.run(() => api.post(`/api/bans/${b.id}/permanent`, {}), { success: t("madePermanentOk") });
     if (r !== undefined) bans.reload();
   };
+
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return bans.data ?? [];
+    return (bans.data ?? []).filter((b) => b.ip.toLowerCase().includes(s) || b.reason.toLowerCase().includes(s));
+  }, [bans.data, q]);
 
   useEffect(() => { if (settings.data) setS(settings.data); }, [settings.data]);
   const dirty = !!s && !!settings.data && JSON.stringify(s) !== JSON.stringify(settings.data);
@@ -114,15 +121,21 @@ export default function Bans() {
         </Card>
 
         <Card>
-          <Toolbar><h2 className="text-sm font-semibold">{t("activeBans")}</h2><span className="ml-auto text-xs text-fg-subtle num">{t("nItems", { n: bans.data?.length ?? 0 })}</span></Toolbar>
+          <Toolbar>
+            <h2 className="text-sm font-semibold">{t("activeBans")}</h2>
+            <SearchInput className="w-full sm:w-64" value={q} onChange={setQ} />
+            <span className="ml-auto text-xs text-fg-subtle num">{t("nItems", { n: filtered.length })}</span>
+          </Toolbar>
           {perm.error != null && <div className="px-4 pb-3"><ErrorBox error={perm.error} /></div>}
           {bans.loading ? <TableSkeleton cols={6} rows={4} /> : bans.error && !bans.data ? <div className="p-4"><ErrorBox error={bans.error} /></div> : !bans.data?.length ? (
             <EmptyState icon={Ban} title={t("noBans")} description={t("noBansDesc")} />
+          ) : !filtered.length ? (
+            <EmptyState icon={Ban} title={t("noResults")} description={t("noResultsDesc")} />
           ) : (
             <Table>
               <THead><tr><Th>{t("banIp")}</Th><Th className="hidden md:table-cell">{t("banReason")}</Th><Th>{t("banSource")}</Th><Th className="hidden sm:table-cell">{t("banOffenses")}</Th><Th className="hidden sm:table-cell">{t("banSince")}</Th><Th>{t("banExpires")}</Th><Th className="w-12"><span className="sr-only">{t("actions")}</span></Th></tr></THead>
               <tbody>
-                {bans.data.map((b) => (
+                {filtered.map((b) => (
                   <Tr key={b.id}>
                     <Td className="font-mono text-sm">
                       {b.ip}
