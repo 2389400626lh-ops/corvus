@@ -85,7 +85,7 @@ Role: **public** = no authentication · **viewer** = any signed-in user or token
 | POST | `/api/auth/logout`, `/api/auth/password` | viewer (session) | Sign out, change password (`{ "current", "new" }`: ends your other sessions and deletes the API tokens you created; wrong current passwords count against the sign-in limits) |
 | POST | `/api/auth/mfa/setup`, `/enable`, `/disable` | viewer (session) | Manage TOTP for the current user (`/disable` takes `{ "password", "code" }`; failures count against the sign-in limits) |
 | GET | `/api/overview` | viewer | Dashboard summary |
-| GET | `/api/audit` | viewer | Audit log (entries are kept for 365 days, at most the newest 500,000; targets over 256 bytes are cut and details over 32 KB are replaced by a `{"truncated": true, …}` preview) |
+| GET | `/api/audit` | viewer | Audit log (entries are kept for 365 days, at most the newest 500,000; targets over 256 bytes are cut and details over 32 KB are replaced by a `{"truncated": true, …}` preview; `limit` defaults to `100`, and any value outside `1`–`500` also gives `100`) |
 
 ### Proxy hosts, redirection hosts, streams, certificates, deployments
 
@@ -528,11 +528,11 @@ default for `active_ttl`, `grant_ttl`, `queue_ttl`, and `refresh`. An empty
 | GET | `/api/traffic/archives` | operator | Rotated request log files |
 | GET | `/api/traffic/archives/{name}` | operator | Download a daily log file (JSON lines); `?format=combined` converts it to nginx combined format |
 | GET / PUT | `/api/settings/retention` | admin | Retention and log rotation (`PUT` fields: `log_mode`, `log_days`, `log_max_mb`, `stats_days`, `events_days`) |
-| GET / POST | `/api/alerts/channels` | viewer / operator | Alert channels (Slack, Mattermost, Discord, Teams, Telegram, webhook) |
+| GET / POST | `/api/alerts/channels` | viewer / operator | Alert channels (Slack, Mattermost, Discord, Teams, Telegram, webhook; fields below) |
 | PUT / DELETE | `/api/alerts/channels/{id}` | operator | Update / delete |
 | POST | `/api/alerts/channels/{id}/test` | operator | Send a test alert |
-| GET / PUT | `/api/alerts/rules` | viewer / operator | Alert rules |
-| GET | `/api/alerts/history`, `/api/alerts/active` | viewer | Alert history / currently firing |
+| GET / PUT | `/api/alerts/rules` | viewer / operator | Alert settings and the rule catalog (body below) |
+| GET | `/api/alerts/history`, `/api/alerts/active` | viewer | Alert history / currently firing (`limit` on history: default `100`, and any value outside `1`–`500` also gives `100`) |
 
 **Traffic statistics** (`/api/traffic/*`):
 
@@ -545,6 +545,38 @@ default for `active_ttl`, `grant_ttl`, `queue_ttl`, and `refresh`. An empty
 | `/api/traffic/events` | `kind` (e.g. `rate_limited`, `banned`), `limit` (default `100`, max `500`) | Array of `{ "ts", "kind", "host", "path", "ip", "rule"?, "count" }`, newest first (merged per minute); `ip` is masked when `Mask IPs in logs` is on |
 
 `range` accepts `5m`, `15m` (default, and fallback for any unknown value), `1h`, `6h` or `24h`. `host` filters `summary`, `timeseries` and `top-paths` to one host.
+
+**Alert channel fields** (`POST /api/alerts/channels`, `PUT /api/alerts/channels/{id}`): `name`
+(1–64 characters, unique; a duplicate returns `422` with code `duplicate`), `kind` (`slack`,
+`mattermost`, `discord`, `teams`, `telegram` or `webhook`), `enabled` (omitted means `true`),
+`min_severity` (`info`, `warning` or `critical`; default `warning`), `events` (rule ids from the
+catalog that this channel receives; an unknown id returns `422`), and the destination for its kind:
+`url` (Slack, Mattermost, Discord, Teams, webhook), `username` and `channel` (Mattermost),
+`bot_token` and `chat_id` (Telegram), `secret` and `clear_secret` (webhook).
+
+`url`, `bot_token`, `chat_id` and `secret` are write-only and never returned: an empty value keeps
+the stored one. `username` and `channel` are returned in responses, so leaving one out keeps the
+stored value and an explicit `""` clears it. `clear_secret: true` removes the webhook signing
+secret. Fields that belong to another kind are cleared on every save, and a new `kind` starts with
+no stored destination. `PUT` replaces the rest of the channel: `name` is required again, a missing
+`enabled` sets it to `true`, a missing `min_severity` becomes `warning` and a missing `events`
+becomes `[]`.
+
+A channel in a response carries `id`, `name`, `kind`, `enabled`, `min_severity`, `events`,
+`target_hint` (the destination, masked), `created_at` and `updated_at`, plus `username`, `channel`
+and `has_secret` (whether a signing secret is set), which are left out when empty or false. `GET`
+returns a bare array of channels; `POST` and `PUT` return `{"channel": {…}}`.
+
+**Alert settings** (`GET / PUT /api/alerts/rules`): `{"settings": {…}, "rules": […]}`. `rules` is
+the read-only catalog, each entry `{"id", "default", "params", "unit"}` where `params` names the
+tunable fields (`null` when a rule has none) and `unit` is left out when empty. `settings` is
+`cooldown_s` (60–86400), `send_resolved`, `language` (`ko` or `en`), `public_url` (http(s) URL or
+empty) and `rules`, a map of rule id → `enabled`, `severity` (`info`, `warning` or `critical`),
+`threshold` (0–1e9), `window_s` (`0`, or 60–86400) and `min_requests` (0–1e9). `PUT` replaces the
+whole object: it must carry `cooldown_s` and `language`, every rule you send must carry
+`severity`, a rule left out goes back to its default, an omitted `enabled` disables it, and an
+omitted `send_resolved` or `public_url` turns it off or clears it. An unknown rule id returns
+`422`.
 
 Each currently firing alert from `/api/alerts/active`:
 
