@@ -34,8 +34,14 @@ export function fmtNum(n: number | null | undefined, digits = 0, locale = "en-US
 export function fmtCompact(n: number | null | undefined, locale = "en-US"): string {
   if (n == null || Number.isNaN(n)) return "–";
   const a = Math.abs(n);
-  if (a >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B";
-  if (a >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
-  if (a >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
-  return fmtNum(n, a < 10 && n % 1 ? 1 : 0, locale);
+  if (a < 1e4) return fmtNum(n, a < 10 && n % 1 ? 1 : 0, locale);
+  // Round first: 999,950 rounds to "1000.0" K, which belongs to the next unit (1M).
+  const units: [number, string][] = [[1e3, "K"], [1e6, "M"], [1e9, "B"]];
+  let i = a >= 1e9 ? 2 : a >= 1e6 ? 1 : 0;
+  let shown = (n / units[i][0]).toFixed(1);
+  if (i < units.length - 1 && Math.abs(Number(shown)) >= 1000) {
+    i += 1;
+    shown = (n / units[i][0]).toFixed(1);
+  }
+  return shown.replace(/\.0$/, "") + units[i][1];
 }

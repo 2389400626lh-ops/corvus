@@ -129,6 +129,16 @@ describe("fmtCompact", () => {
     assert.equal(fmtCompact(3e9), "3B");
   });
 
+  it("moves to the next unit when rounding reaches 1000 of the current one", () => {
+    assert.equal(fmtCompact(999999), "1M");
+    assert.equal(fmtCompact(999950), "1M");
+    assert.equal(fmtCompact(999949), "999.9K");
+    assert.equal(fmtCompact(999999999), "1B");
+    assert.equal(fmtCompact(999950000), "1B");
+    assert.equal(fmtCompact(-999999), "-1M");
+    assert.equal(fmtCompact(-999999999), "-1B");
+  });
+
   it("keeps the sign on negative numbers", () => {
     assert.equal(fmtCompact(-25000), "-25K");
   });
