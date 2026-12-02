@@ -135,21 +135,19 @@ function Channels({ res }: { res: ReturnType<typeof useResource<AlertChannel[]>>
 
   const open = (c?: AlertChannel) => { setError(null); setEditing({ id: c?.id ?? null, form: c ? { ...chBlank, name: c.name, kind: c.kind, enabled: c.enabled, min_severity: c.min_severity, events: c.events ?? [], username: c.username ?? "", channel: c.channel ?? "", has_secret: !!c.has_secret } : { ...chBlank } }); };
   const body = (f: ChForm, editingId: number | null) => {
-    const b: Record<string, unknown> = { name: f.name, kind: f.kind, enabled: f.enabled, min_severity: f.min_severity, events: f.events };
-    const put = (k: string, v: string) => { if (v !== "" || !editingId) b[k] = v; };
+    const b: Pick<ChForm, "name" | "kind" | "enabled" | "min_severity" | "events"> & Partial<Pick<ChForm, "bot_token" | "chat_id" | "url" | "secret" | "username" | "channel" | "clear_secret">> =
+      { name: f.name, kind: f.kind, enabled: f.enabled, min_severity: f.min_severity, events: f.events };
+    const put = (k: "bot_token" | "chat_id" | "url" | "secret", v: string) => { if (v !== "" || !editingId) b[k] = v; };
     if (f.kind === "telegram") { put("bot_token", f.bot_token); put("chat_id", f.chat_id); }
     else { put("url", f.url); if (f.kind === "mattermost") { b.username = f.username; b.channel = f.channel; } if (f.kind === "webhook") { if (f.clear_secret) b.clear_secret = true; else put("secret", f.secret); } }
     return b;
   };
   const save = async () => {
     if (!editing) return;
-    const r = await run(() => (editing.id ? api.put<unknown>(`/api/alerts/channels/${editing.id}`, body(editing.form, editing.id)) : api.post<unknown>("/api/alerts/channels", body(editing.form, null))), { deployed: false, success: undefined });
+    const r = await run(() => (editing.id ? api.put<{ channel: AlertChannel }>(`/api/alerts/channels/${editing.id}`, body(editing.form, editing.id)) : api.post<{ channel: AlertChannel }>("/api/alerts/channels", body(editing.form, null))), { deployed: false, success: undefined });
     if (r === undefined) return;
     res.reload(); setEditing(null);
-    if (!editing.id) {
-      const ch = ((r as { channel?: AlertChannel })?.channel ?? r) as AlertChannel;
-      if (ch && typeof ch.id === "number") { setCreated(ch); return; }
-    }
+    if (!editing.id) { setCreated(r.channel); return; }
     toast.success(t("savedOk"));
   };
   const test = async (c: AlertChannel) => {
