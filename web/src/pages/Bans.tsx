@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Ban, Lock, Plus, Save, ShieldOff } from "lucide-react";
+import { Ban, Copy, Lock, Plus, Save, ShieldOff } from "lucide-react";
 import { api } from "../api";
 import { ErrorBox, PageHeader, Toolbar, useSubmit } from "../components/common";
 import { Button } from "../components/ui/button";
@@ -11,7 +11,7 @@ import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
-import { fmtDateTime, relTime } from "../lib/utils";
+import { copyText, fmtDateTime, relTime } from "../lib/utils";
 
 interface IPBan { id: number; ip: string; reason: string; source: "auto" | "manual"; offenses: number; created_at: string; expires_at: string | null }
 interface AutoBan { enabled: boolean; threshold: number; window_s: number; duration_s: number; max_duration_s: number; permanent_after: number; include_scans: boolean; scan_threshold: number; exempt: string[];
@@ -124,7 +124,14 @@ export default function Bans() {
               <tbody>
                 {bans.data.map((b) => (
                   <Tr key={b.id}>
-                    <Td className="font-mono text-sm">{b.ip}</Td>
+                    <Td className="font-mono text-sm">
+                      {b.ip}
+                      <button type="button" aria-label={`${t("copy")}: ${b.ip}`} title={t("copy")}
+                        onClick={async () => { if (await copyText(b.ip)) toast.success(t("copied")); else toast.error(t("copyFailed")); }}
+                        className="ml-1.5 inline-flex rounded p-0.5 align-middle text-fg-subtle hover:bg-surface-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+                        <Copy className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    </Td>
                     <Td className="hidden max-w-[22rem] truncate text-xs text-fg-muted md:table-cell" title={b.reason}>{b.reason}</Td>
                     <Td><Badge tone={b.source === "auto" ? "warn" : "neutral"}>{b.source === "auto" ? t("banSourceAuto") : t("banSourceManual")}</Badge></Td>
                     <Td className="num hidden sm:table-cell">{b.offenses}</Td>
@@ -162,6 +169,3 @@ export default function Bans() {
     </>
   );
 }
-
-// keep toast import used for future inline actions (tree-shaken)
-void toast;
