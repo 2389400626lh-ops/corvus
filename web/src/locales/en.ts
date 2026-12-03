@@ -1,3 +1,4 @@
+import { a11yStrings } from "./en/a11y";
 import { consoleStrings } from "./en/console";
 import { templatesStrings } from "./en/templates";
 import { retentionStrings } from "./en/retention";
@@ -247,4 +248,5 @@ export const en: Record<keyof typeof ko, string> = {
   ...signinStrings,
   ...backendTlsStrings,
   ...consoleStrings,
+  ...a11yStrings,
 };

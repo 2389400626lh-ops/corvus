@@ -43,7 +43,7 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
           <span key={v} className="inline-flex items-center gap-1 rounded-[3px] border border-line bg-surface-2 py-0.5 pl-2 pr-1 text-xs text-fg">
             {renderChip ? renderChip(v) : (byValue.get(v)?.label ?? v)}
             {!disabled && (
-              <button type="button" aria-label={`${t("remove")}: ${byValue.get(v)?.label ?? v}`} onClick={(e) => { e.stopPropagation(); onChange(value.filter((x) => x !== v)); }}
+              <button type="button" aria-label={t("removeItem", { name: byValue.get(v)?.label ?? v })} onClick={(e) => { e.stopPropagation(); onChange(value.filter((x) => x !== v)); }}
                 className="grid h-4 w-4 place-items-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg"><X className="h-3 w-3" /></button>
             )}
           </span>

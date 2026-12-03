@@ -1,3 +1,4 @@
+import { koA11y } from "./a11y.i18n";
 import { koConsole } from "./console.i18n";
 import { koTemplates } from "./templates.i18n";
 import { koRetention } from "./retention.i18n";
@@ -245,4 +246,5 @@ export const ko = {
   ...koSignin,
   ...koBackendTls,
   ...koConsole,
+  ...koA11y,
 } as const;

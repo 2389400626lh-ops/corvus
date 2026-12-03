@@ -520,7 +520,8 @@ rm -f "$T/login.jar"
 chk "$(lsign itest-carol carol-pass-12)" 200 "two-step user: password accepted, enrolment shown"
 grep -q 'data-state="enroll"' "$T/lp.html" && ok "enrolment page" || bad "no enrolment page"
 grep -q 'src="data:image/png;base64,' "$T/lp.html" && ok "enrolment shows the QR code" || bad "no QR code"
-KEY=$(sed -n 's/.*<div class="key">\([A-Z2-7]*\)<\/div>.*/\1/p' "$T/lp.html")
+KEY=$(sed -n 's/.*<div class="key"[^>]*>\([A-Z2-7]*\)<\/div>.*/\1/p' "$T/lp.html")
+[ -n "$KEY" ] && ok "enrolment shows the key" || bad "no key on the enrolment page"
 ST=$(field step < "$T/lp.html")
 chk "$(lpost --data-urlencode "csrf=$(field csrf < "$T/lp.html")" --data-urlencode "r=/hdr" --data-urlencode "step=$ST" --data-urlencode "code=$(totp "$KEY" 5)" | status)" 401 "wrong code refused"
 grep -q 'data-error="code"' "$T/lp.html" && ok "wrong code: asked again" || bad "wrong code page"
