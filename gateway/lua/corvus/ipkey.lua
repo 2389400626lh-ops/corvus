@@ -19,15 +19,19 @@ function _M.v6_prefix(ip, n)
     return true
   end
   if head then
-    local before = {}
+    local before
     if not add(head) then return nil end
     before, groups = groups, {}
     if not add(tail) then return nil end
     local after = groups
     if #before + #after > 7 then return nil end
     groups = before
-    for _ = 1, 8 - #before - #after do groups[#groups + 1] = "0000" end
-    for _, g in ipairs(after) do groups[#groups + 1] = g end
+    for _ = 1, 8 - #before - #after do
+      groups[#groups + 1] = "0000"
+    end
+    for _, g in ipairs(after) do
+      groups[#groups + 1] = g
+    end
   elseif not add(ip) or #groups ~= 8 then
     return nil
   end

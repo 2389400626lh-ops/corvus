@@ -1,7 +1,7 @@
 // Sorting for the Rate limits page, kept out of the component so it can be unit tested.
 import type { RateLimit } from "../api";
 
-export type RateLimitSort = { key: "name" | "rps" | "hosts"; dir: 1 | -1 };
+export interface RateLimitSort { key: "name" | "rps" | "hosts"; dir: 1 | -1 }
 
 // Policies without a host count stay last in both directions.
 export function sortRateLimits(a: RateLimit, b: RateLimit, s: RateLimitSort): number {

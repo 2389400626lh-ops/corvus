@@ -58,7 +58,7 @@ export function useHostList<T extends { domains: string[]; updated_at: string }>
     const list = s ? (items ?? []).filter((h) => text(h).toLowerCase().includes(s)) : [...(items ?? [])];
     if (sort) list.sort((a, b) => sortHosts(a, b, sort));
     return list;
-  }, [items, s, sort]);
+  }, [items, s, sort, text]);
   useEffect(() => { setOffset(0); }, [s, sort]);
   const paged = rows.length > PAGE_FROM;
   const off = paged && offset >= rows.length ? 0 : offset;

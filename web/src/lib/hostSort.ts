@@ -1,5 +1,5 @@
 // Sorting for the Proxy hosts and Redirection hosts lists, kept out of the component so it can be unit tested.
-export type HostSort = { key: "domain" | "updated"; dir: 1 | -1 };
+export interface HostSort { key: "domain" | "updated"; dir: 1 | -1 }
 
 export interface SortableHost {
   domains: string[];

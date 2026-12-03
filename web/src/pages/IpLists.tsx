@@ -260,7 +260,7 @@ function ListPreview({ list }: { list: IpList }) {
     setData(null);
     api.get<IpListEntries>(`/api/ip-lists/${list.id}/entries?limit=${PREVIEW}`).then((d) => { if (live) setData(d); }).catch(() => { if (live) setData(null); });
     return () => { live = false; };
-  }, [key]); // key covers list.id
+  }, [key, list.id]);
   if (!data || data.missing || !data.entries.length) return null;
   const fileBacked = !!list.data_hash;
   return (

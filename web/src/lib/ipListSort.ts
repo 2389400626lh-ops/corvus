@@ -4,7 +4,7 @@ import type { IpList } from "../api";
 /** Entries of a list: IP lists fed from a URL keep them in a file and report only the count. */
 export const countOf = (r: IpList) => r.item_count ?? r.items?.length ?? 0;
 export const updatedOf = (r: IpList) => (r.source_url ? r.fetched_at : r.updated_at);
-export type IpListSort = { key: "name" | "entries" | "updated"; dir: 1 | -1 };
+export interface IpListSort { key: "name" | "entries" | "updated"; dir: 1 | -1 }
 
 // Lists without an update time stay last in both directions.
 export function sortIpLists(a: IpList, b: IpList, s: IpListSort): number {

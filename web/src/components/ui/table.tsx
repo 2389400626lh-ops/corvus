@@ -37,5 +37,5 @@ export function RowButton({ onClick, expanded, className, children }: { onClick:
       className={cn("rounded-[2px] text-left", className)}>{children}</button>
   );
 }
-export const Td =({ className, ...p }: TdHTMLAttributes<HTMLTableCellElement>) =>
+export const Td = ({ className, ...p }: TdHTMLAttributes<HTMLTableCellElement>) =>
   <td className={cn("px-4 py-2.5 align-middle", className)} {...p} />;

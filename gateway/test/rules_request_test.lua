@@ -36,18 +36,24 @@ local recorded = 0
 package.loaded["corvus.accesslog"] = { record = function() recorded = recorded + 1 end }
 
 -- regular expressions: plain substrings; "(" does not compile
-ngx.re = { find = function(s, p, opt)
-  if p == "(" then return nil, nil, "missing closing parenthesis" end
-  if opt == "joi" then s, p = s:lower(), p:lower() end
-  local a, b = s:find(p, 1, true)
-  return a, b
-end }
+ngx.re = {
+  find = function(s, p, opt)
+    if p == "(" then return nil, nil, "missing closing parenthesis" end
+    if opt == "joi" then
+      s, p = s:lower(), p:lower()
+    end
+    local a, b = s:find(p, 1, true)
+    return a, b
+  end,
+}
 
 local function dict()
   local d = { data = {}, exp = {} }
   function d:get(k)
     local e = self.exp[k]
-    if e and e <= ngx.time() then self.data[k], self.exp[k] = nil, nil end
+    if e and e <= ngx.time() then
+      self.data[k], self.exp[k] = nil, nil
+    end
     return self.data[k]
   end
   function d:set(k, v, ttl)
@@ -55,16 +61,26 @@ local function dict()
     self.data[k], self.exp[k] = v, ttl and ttl > 0 and (ngx.time() + ttl) or nil
     return true
   end
-  function d:add(k, v, ttl) if self:get(k) ~= nil then return false, "exists" end return self:set(k, v, ttl) end
-  function d:delete(k) self.data[k], self.exp[k] = nil, nil end
+  function d:add(k, v, ttl)
+    if self:get(k) ~= nil then return false, "exists" end
+    return self:set(k, v, ttl)
+  end
+  function d:delete(k)
+    self.data[k], self.exp[k] = nil, nil
+  end
   function d:get_keys()
     local out = {}
-    for k in pairs(self.data) do if self:get(k) ~= nil then out[#out + 1] = k end end
+    for k in pairs(self.data) do
+      if self:get(k) ~= nil then out[#out + 1] = k end
+    end
     return out
   end
   function d:incr(k, by, init, ttl)
     local cur = self:get(k)
-    if cur == nil then self:set(k, init, ttl); cur = init end
+    if cur == nil then
+      self:set(k, init, ttl)
+      cur = init
+    end
     self.data[k] = cur + by
     return cur + by
   end
@@ -75,13 +91,24 @@ local SECRET = string.rep("s", 40)
 local STATUS_KEY = "k3y-0123456789abcdef"
 local ENV = { CORVUS_WR_SECRET = SECRET, CORVUS_STATUS_KEY = STATUS_KEY }
 local real_getenv = os.getenv
-os.getenv = function(k) if k:sub(1, 7) == "CORVUS_" then return ENV[k] end return real_getenv(k) end
+os.getenv = function(k)
+  if k:sub(1, 7) == "CORVUS_" then return ENV[k] end
+  return real_getenv(k)
+end
 
 local warned, errors = 0, 0
 ngx.HTTP_OK, ngx.HTTP_POST = 200, 8
-ngx.log = function(level) if level == ngx.WARN then warned = warned + 1 else errors = errors + 1 end end
+ngx.log = function(level)
+  if level == ngx.WARN then
+    warned = warned + 1
+  else
+    errors = errors + 1
+  end
+end
 ngx.http_time = function(t) return "time:" .. t end
-ngx.escape_uri = function(s) return (s:gsub("[^%w/._~-]", function(c) return ("%%%02X"):format(c:byte()) end)) end
+ngx.escape_uri = function(s)
+  return (s:gsub("[^%w/._~-]", function(c) return ("%%%02X"):format(c:byte()) end))
+end
 local clock_frac = 0.25
 ngx.now = function() return ngx.time() + clock_frac end
 ngx.location = {}
@@ -102,18 +129,37 @@ local function request(o)
   ngx.status = nil
   ngx.header = out.headers
   ngx.var = {
-    remote_addr = ip, realip_remote_addr = o.peer or ip,
+    remote_addr = ip,
+    realip_remote_addr = o.peer or ip,
     binary_remote_addr = o.bin or (ip:match("^%d+%.%d+%.%d+%.%d+$") and v4(ip)) or nil,
-    host = o.host or "app.example", http_host = o.host or "app.example", scheme = o.scheme or "https",
-    uri = o.uri or "/", request_uri = o.request_uri or o.uri or "/", args = o.args,
-    request_id = "rid-1", corvus_rule = "", corvus_exploit = o.exploit or "", corvus_host = "app.example",
+    host = o.host or "app.example",
+    http_host = o.host or "app.example",
+    scheme = o.scheme or "https",
+    uri = o.uri or "/",
+    request_uri = o.request_uri or o.uri or "/",
+    args = o.args,
+    request_id = "rid-1",
+    corvus_rule = "",
+    corvus_exploit = o.exploit or "",
+    corvus_host = "app.example",
     status = o.status,
   }
-  for k, v in pairs(o.headers or {}) do ngx.var["http_" .. k] = v end
-  for k, v in pairs(o.cookies or {}) do ngx.var["cookie_" .. k] = v end
-  for k, v in pairs(o.vars or {}) do ngx.var[k] = v end
+  for k, v in pairs(o.headers or {}) do
+    ngx.var["http_" .. k] = v
+  end
+  for k, v in pairs(o.cookies or {}) do
+    ngx.var["cookie_" .. k] = v
+  end
+  for k, v in pairs(o.vars or {}) do
+    ngx.var[k] = v
+  end
   -- like nginx, variable names are looked up in lower case ($http_X_Api_Key)
-  setmetatable(ngx.var, { __index = function(t, k) local l = type(k) == "string" and k:lower() if l and l ~= k then return rawget(t, l) end end })
+  setmetatable(ngx.var, {
+    __index = function(t, k)
+      local l = type(k) == "string" and k:lower()
+      if l and l ~= k then return rawget(t, l) end
+    end,
+  })
   ngx.req = {
     get_method = function() return o.method or "GET" end,
     read_body = function() end,
@@ -127,14 +173,15 @@ local function request(o)
   ngx.print = function(b) out.body = b end
   ngx.say = function(...) out.said = table.concat({ ... }) end
   ngx.exit = function(s) out.exit = s end
-  ngx.redirect = function(to, s) out.redirect, out.exit = to, s end
+  ngx.redirect = function(to, s)
+    out.redirect, out.exit = to, s
+  end
   return out
 end
 
 local rules = require("corvus.rules")
 local challenge = require("corvus.challenge")
 local login = require("corvus.login")
-local crypto = require("corvus.crypto")
 
 -- ---------------------------------------------------------------- configuration files
 
@@ -143,33 +190,63 @@ local base = dir .. "/corvus-rules-test-" .. tostring(os.time()) .. "-"
 local files = {}
 local function write(name, data)
   local p = base .. name
-  local f = assert(io.open(p, "wb")); f:write(data); f:close()
+  local f = assert(io.open(p, "wb"))
+  f:write(data)
+  f:close()
   files[#files + 1] = p
   return p
 end
 
-local function u32(n) return string.char(n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256, math.floor(n / 16777216) % 256) end
+local function u32(n)
+  return string.char(n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256, math.floor(n / 16777216) % 256)
+end
 -- country database (see control/internal/geoip): IPv4 0.0.0.0 → ZZ, 203.0.113.0 → KR,
 -- 203.0.114.0 → ZZ; IPv6 :: → ZZ, 2001:db8:: → DE
-local geo = "CVGEO1\0\0" .. u32(3) .. u32(2)
-  .. u32(0) .. u32(0xCB007100) .. u32(0xCB007200) .. "ZZ" .. "KR" .. "ZZ"
-  .. string.rep("\0", 16) .. "\32\1\13\184" .. string.rep("\0", 12) .. "ZZ" .. "DE"
+local geo = "CVGEO1\0\0"
+  .. u32(3)
+  .. u32(2)
+  .. u32(0)
+  .. u32(0xCB007100)
+  .. u32(0xCB007200)
+  .. "ZZ"
+  .. "KR"
+  .. "ZZ"
+  .. string.rep("\0", 16)
+  .. "\32\1\13\184"
+  .. string.rep("\0", 12)
+  .. "ZZ"
+  .. "DE"
 local v6_de = "\32\1\13\184\0\1" .. string.rep("\0", 9) .. "\5"
 
-local GOLDEN = "gateway/test/testdata/iplist.bin"   -- contains 198.51.100.0/24 (iplist_test.lua)
+local GOLDEN = "gateway/test/testdata/iplist.bin" -- contains 198.51.100.0/24 (iplist_test.lua)
 local GOLDEN_SHA = "648182455c7c6f448cef8cff038c87abec0f082058bbb2d612551360677d18d9"
 
 local function cond(f, op, v, extra)
   local c = { f = f, op = op, v = v }
-  for k, x in pairs(extra or {}) do c[k] = x end
+  for k, x in pairs(extra or {}) do
+    c[k] = x
+  end
   return c
 end
 
 local CFG = {
   rules = {
     -- 1: block /admin unless the client is in 203.0.113.0/24 or in the IP list
-    { id = 1, action = "block", groups = { { cond("http.path", "starts_with", { "/admin" }),
-      cond("ip.src", "not_in", { "cb007100/24", "20010db8000100000000000000000000/48", "nonsense" }, { l = { { p = GOLDEN, h = GOLDEN_SHA } } }) } } },
+    {
+      id = 1,
+      action = "block",
+      groups = {
+        {
+          cond("http.path", "starts_with", { "/admin" }),
+          cond(
+            "ip.src",
+            "not_in",
+            { "cb007100/24", "20010db8000100000000000000000000/48", "nonsense" },
+            { l = { { p = GOLDEN, h = GOLDEN_SHA } } }
+          ),
+        },
+      },
+    },
     -- 2: drop the connection for listed bots
     { id = 2, action = "block", status = 444, groups = { { cond("http.user_agent_list", "in", { "BadBot", "" }) } } },
     -- 3: API key: allow, and skip the login page
@@ -177,13 +254,27 @@ local CFG = {
     -- 4: log requests from KR or DE
     { id = 4, action = "log", groups = { { cond("ip.country", "in", { "KR", "DE" }) } } },
     -- 5: cookie challenge for /shop
-    { id = 5, action = "challenge", challenge = { mode = "cookie" }, groups = { { cond("http.path", "starts_with", { "/shop" }) } } },
+    {
+      id = 5,
+      action = "challenge",
+      challenge = { mode = "cookie" },
+      groups = { { cond("http.path", "starts_with", { "/shop" }) } },
+    },
     -- 6: allow OPTIONS (the login page still applies)
     { id = 6, action = "allow", groups = { { cond("http.method", "eq", { "OPTIONS" }) } } },
     -- 7: proof-of-work challenge for /pow
-    { id = 7, action = "challenge", challenge = { mode = "js", difficulty = 12 }, groups = { { cond("http.path", "eq", { "/pow" }) } } },
+    {
+      id = 7,
+      action = "challenge",
+      challenge = { mode = "js", difficulty = 12 },
+      groups = { { cond("http.path", "eq", { "/pow" }) } },
+    },
     -- 8: an invalid regex never matches; second group: body text
-    { id = 8, action = "block", groups = { { cond("http.path", "matches", { "(" }) }, { cond("http.body", "contains", { "evil" }) } } },
+    {
+      id = 8,
+      action = "block",
+      groups = { { cond("http.path", "matches", { "(" }) }, { cond("http.body", "contains", { "evil" }) } },
+    },
   },
   hosts = {
     ["1"] = { rules = { 1, 2, 3, 4, 5, 6, 7, 8 }, cf = true, exploits = true, body = "block", body_max = 4096 },
@@ -201,13 +292,14 @@ CFG.geo = write("geo.bin", geo)
 CFG.block_page = write("block.html", "<p>{{STATUS}}|{{RID}}|{{HOST}}|{{IP}}|{{TIME}}|{{NOPE}}</p>")
 CFG.error_page = write("error.html", "<p>error {{STATUS}} {{HOST}}</p>")
 CFG.challenge_page = write("challenge.html", "{{MODE}}|{{BITS}}|{{TOKEN}}|{{RETURN}}")
-CFG.login_page = write("login.html", "{{MODE}}|{{STATE}}|{{ERROR}}|{{CSRF}}|{{RETURN}}|{{USER}}|{{STEP}}|{{QR}}|{{KEY}}|{{RETRY}}")
+CFG.login_page =
+  write("login.html", "{{MODE}}|{{STATE}}|{{ERROR}}|{{CSRF}}|{{RETURN}}|{{USER}}|{{STEP}}|{{QR}}|{{KEY}}|{{RETRY}}")
 JSON.RULES = CFG
 local rules_path = write("rules.json", "RULES")
 
 -- ---------------------------------------------------------------- init
 
-rules.init(base .. "missing.json")   -- no file: nothing configured
+rules.init(base .. "missing.json") -- no file: nothing configured
 request({ uri = "/admin" })
 rules.rewrite(1)
 eq(out.exit, nil, "no rules file: requests pass")
@@ -217,7 +309,11 @@ errors = 0
 rules.init(bad_path)
 eq(errors, 1, "unparsable rules file is logged")
 
-JSON.BADLIST = { rules = { { id = 1, action = "block", groups = { { cond("ip.src", "in", {}, { l = { { p = base .. "nolist.bin", h = "00" } } }) } } } } }
+JSON.BADLIST = {
+  rules = {
+    { id = 1, action = "block", groups = { { cond("ip.src", "in", {}, { l = { { p = base .. "nolist.bin", h = "00" } } }) } } },
+  },
+}
 local badlist_path = write("badlist.json", "BADLIST")
 local ok, err = pcall(rules.init, badlist_path)
 eq(ok, false, "an unusable IP list file rejects the configuration")
@@ -305,7 +401,11 @@ eq(ngx.status .. ":" .. ngx.var.corvus_rule, "403:1:block", "an allow rule furth
 request({ uri = "/api", ip = "192.0.2.10", headers = { x_api_key = "sesame" }, exploit = "sqli" })
 rules.rewrite(1)
 eq(out.exit, nil, "allow rule: passes, attack-pattern and body blocking skipped")
-eq(ngx.var.corvus_rule .. ":" .. ngx.var.corvus_skip .. ":" .. ngx.var.corvus_auth, "3:allow:1:off", "allow with skip_auth turns Basic auth off")
+eq(
+  ngx.var.corvus_rule .. ":" .. ngx.var.corvus_skip .. ":" .. ngx.var.corvus_auth,
+  "3:allow:1:off",
+  "allow with skip_auth turns Basic auth off"
+)
 BODY.sig = nil
 
 -- ---------------------------------------------------------------- rewrite: exploit and body blocking
@@ -399,7 +499,9 @@ eq(ngx.status .. ":" .. ngx.var.corvus_rule, "403:7:challenge_fail", "wrong proo
 eq(out.body:match("|([^|]*)$"), "/", "an off-site return target becomes the site root")
 local nonce = pow_token:match("%.(%x+)%.[%w_-]+$")
 local counter = 0
-while not challenge.pow_ok(nonce, tostring(counter), 12) do counter = counter + 1 end
+while not challenge.pow_ok(nonce, tostring(counter), 12) do
+  counter = counter + 1
+end
 request({ uri = challenge.VERIFY_PATH, method = "POST", scheme = "http", post = { t = pow_token, c = tostring(counter) } })
 rules.challenge_verify(1)
 eq(out.exit .. ":" .. out.redirect .. ":" .. ngx.var.corvus_rule, "303:/:7:challenge_pass", "solved proof of work")
@@ -450,11 +552,19 @@ local function push(fn, cfg, key, same)
     last_push = "push#" .. pushes
     JSON[last_push] = cfg
   end
-  request({ method = "PUT", body = (same or cfg ~= nil) and last_push or nil, headers = { x_corvus_status_key = key or STATUS_KEY } })
+  request({
+    method = "PUT",
+    body = (same or cfg ~= nil) and last_push or nil,
+    headers = { x_corvus_status_key = key or STATUS_KEY },
+  })
   fn()
   return out.said
 end
-eq(push(rules.set_under_attack, { hosts = { ["4"] = now + 600, ["9"] = now - 1 }, exempt = { "c6336400/24" } }), "1", "one activation stored")
+eq(
+  push(rules.set_under_attack, { hosts = { ["4"] = now + 600, ["9"] = now - 1 }, exempt = { "c6336400/24" } }),
+  "1",
+  "one activation stored"
+)
 eq(ua:get("h:4"), now + 600, "activation end stored")
 request({ uri = "/" })
 rules.rewrite(4)
@@ -484,11 +594,14 @@ ngx.shared.corvus_ua = ua
 
 -- ---------------------------------------------------------------- login page: sessions
 
-local function names(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 request({ uri = "/app", headers = { accept = "text/html,*/*" }, request_uri = "/app?x=1" })
 rules.rewrite(5)
 eq(out.exit .. ":" .. out.redirect, "302:/__corvus/login?r=/app%3Fx%3D1", "no session (browser): to the login page")
-eq(ngx.var.corvus_rule .. ":" .. tostring(ngx.ctx.corvus_no_bb), "login:required:true", "login required recorded, not bad behaviour")
+eq(
+  ngx.var.corvus_rule .. ":" .. tostring(ngx.ctx.corvus_no_bb),
+  "login:required:true",
+  "login required recorded, not bad behaviour"
+)
 request({ uri = "/api/items", method = "POST" })
 rules.rewrite(5)
 eq(ngx.status .. ":" .. out.body, '401:{"error":"login_required","message":"Sign in first"}', "no session (API client): 401 JSON")
@@ -514,8 +627,16 @@ request({ uri = "/app", cookies = { __corvus_login = pin_session } })
 rules.rewrite(5)
 eq(ngx.status, 401, "no state pushed yet: no session is valid (fail closed)")
 
-eq(push(rules.set_signin_sessions, { users = { ["7"] = 2, ["8"] = 1 }, names = { ["7"] = "alice", ["8"] = "Bad Name" },
-  hosts = { ["5"] = 3 }, access = { ["6"] = { 7, 8 } } }), "2", "sign-in state pushed (two users)")
+eq(
+  push(rules.set_signin_sessions, {
+    users = { ["7"] = 2, ["8"] = 1 },
+    names = { ["7"] = "alice", ["8"] = "Bad Name" },
+    hosts = { ["5"] = 3 },
+    access = { ["6"] = { 7, 8 } },
+  }),
+  "2",
+  "sign-in state pushed (two users)"
+)
 local v1 = signin:get("v")
 push(rules.set_signin_sessions, nil, nil, true)
 eq(signin:get("v"), v1, "an unchanged push does not bump the version")
@@ -526,7 +647,11 @@ ngx.shared.corvus_signin = nil
 eq(push(rules.set_signin_sessions, { users = {}, hosts = {} }), "no sign-in store", "missing shared dict")
 ngx.shared.corvus_signin = signin
 
-request({ uri = "/app", cookies = { __corvus_login = pin_session }, headers = { cookie = "a=1; __corvus_login=" .. pin_session .. "; b=2" } })
+request({
+  uri = "/app",
+  cookies = { __corvus_login = pin_session },
+  headers = { cookie = "a=1; __corvus_login=" .. pin_session .. "; b=2" },
+})
 rules.rewrite(5)
 eq(out.exit, nil, "valid PIN session goes through")
 eq(out.req_set["Cookie"], "a=1; b=2", "the session cookie is not passed to the backend")
@@ -547,7 +672,14 @@ rules.rewrite(6)
 eq(tostring(out.exit) .. ":" .. tostring(out.req_set["X-Corvus-User"]), "nil:nil", "a name unfit for a header is not sent")
 
 -- a new PIN (version bump) ends the existing sessions
-eq(push(rules.set_signin_sessions, { users = { ["7"] = 2 }, names = { ["7"] = "alice" }, hosts = { ["5"] = 4 }, access = { ["6"] = { 7 } } }), "1", "state with a new PIN version")
+eq(
+  push(
+    rules.set_signin_sessions,
+    { users = { ["7"] = 2 }, names = { ["7"] = "alice" }, hosts = { ["5"] = 4 }, access = { ["6"] = { 7 } } }
+  ),
+  "1",
+  "state with a new PIN version"
+)
 request({ uri = "/app", cookies = { __corvus_login = pin_session } })
 rules.rewrite(5)
 eq(ngx.status, 401, "session of the old PIN version refused")
@@ -567,7 +699,9 @@ eq(out.exit .. ":" .. out.headers["Allow"], "405:GET, POST", "other methods refu
 
 request({ uri = "/__corvus/login", query = { r = { "/app", "/x" } } })
 rules.login_page(5)
-local function view() return { (out.body or ""):match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$") } end
+local function view()
+  return { (out.body or ""):match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$") }
+end
 local v = view()
 eq(ngx.status .. ":" .. v[1] .. ":" .. v[2] .. ":" .. v[5], "200:pin:signin:/app", "GET: the sign-in form")
 eq(out.headers["X-Frame-Options"] .. ":" .. out.headers["Referrer-Policy"], "DENY:no-referrer", "login page headers")
@@ -590,8 +724,13 @@ end
 local function post(host_id, args, answer, o)
   capture = { answer = answer, status = o and o.status }
   args.csrf = args.csrf or csrf
-  request({ uri = "/__corvus/login", method = "POST", post = args, scheme = o and o.scheme,
-    cookies = { __corvus_lt = o and o.nonce or form_nonce } })
+  request({
+    uri = "/__corvus/login",
+    method = "POST",
+    post = args,
+    scheme = o and o.scheme,
+    cookies = { __corvus_lt = o and o.nonce or form_nonce },
+  })
   rules.login_page(host_id)
   return view()
 end
@@ -604,10 +743,25 @@ v = post(5, { secret = "1234" }, nil)
 eq(v[3], "expired", "form older than 10 minutes: a fresh form")
 T.set_time(now)
 
-v = post(5, { secret = { "1234", "x" }, r = "/app", username = "ignored" }, { result = "ok", event = "login_succeeded", user_id = 0, version = 4, hours = 2 })
+post(
+  5,
+  { secret = { "1234", "x" }, r = "/app", username = "ignored" },
+  { result = "ok", event = "login_succeeded", user_id = 0, version = 4, hours = 2 }
+)
 eq(out.exit .. ":" .. out.redirect .. ":" .. ngx.var.corvus_rule, "303:/app:login:succeeded", "right PIN: back to the page")
-eq(capture.uri .. ":" .. capture.req.secret .. ":" .. capture.req.username .. ":" .. capture.req.client .. ":" .. capture.req.host_id,
-  "/__corvus/signin-check:1234::203.0.113.7:5", "what corvus-control is asked (no user name on a PIN host)")
+eq(
+  capture.uri
+    .. ":"
+    .. capture.req.secret
+    .. ":"
+    .. capture.req.username
+    .. ":"
+    .. capture.req.client
+    .. ":"
+    .. capture.req.host_id,
+  "/__corvus/signin-check:1234::203.0.113.7:5",
+  "what corvus-control is asked (no user name on a PIN host)"
+)
 local sess = out.headers["Set-Cookie"]:match("^__corvus_login=([^;]+); Path=/; Max%-Age=7200; HttpOnly; SameSite=Lax; Secure$")
 eq(sess ~= nil, true, "session cookie for the answered lifetime")
 request({ uri = "/app", cookies = { __corvus_login = sess } })
@@ -628,27 +782,59 @@ v = post(5, { secret = "1234" }, nil, { status = 502 })
 eq(ngx.status .. ":" .. v[3] .. ":" .. errors, "503:unavailable:1", "corvus-control not answering: nobody new signs in")
 v = post(5, { secret = "1234" }, { result = "ok", user_id = 7, version = 2 })
 eq(ngx.status .. ":" .. v[3], "503:unavailable", "a user sign-in answered for a PIN host is refused")
-v = post(5, { secret = "1234" }, { result = "ok", user_id = 0 })
+post(5, { secret = "1234" }, { result = "ok", user_id = 0 })
 eq(ngx.status, 503, "an answer without a version is refused")
-v = post(5, { secret = "1234" }, { result = "ok", user_id = 0, version = 4, hours = 99999 }, { scheme = "http" })
-eq(out.headers["Set-Cookie"]:match("Max%-Age=(%d+)") .. ":" .. tostring(out.headers["Set-Cookie"]:find("Secure", 1, true)), "86400:nil",
-  "out-of-range lifetime falls back to the host's; no Secure on http")
+post(5, { secret = "1234" }, { result = "ok", user_id = 0, version = 4, hours = 99999 }, { scheme = "http" })
+eq(
+  out.headers["Set-Cookie"]:match("Max%-Age=(%d+)") .. ":" .. tostring(out.headers["Set-Cookie"]:find("Secure", 1, true)),
+  "86400:nil",
+  "out-of-range lifetime falls back to the host's; no Secure on http"
+)
 
 -- users host: two-step verification
-v = post(6, { username = "alice", secret = "pw", r = "/app", csrf = login.make_form(6, "app.example", form_nonce, now) },
-  { result = "totp", event = "login_totp", step = "step-1" })
-eq(ngx.status .. ":" .. v[1] .. ":" .. v[2] .. ":" .. v[7] .. ":" .. capture.req.username, "200:users:totp:step-1:alice", "password accepted: code step")
-v = post(6, { username = "alice", step = "step-1", code = "12 34 56", secret = "ignored", csrf = login.make_form(6, "app.example", form_nonce, now) },
-  { result = "totp", event = "login_failed", step = "step-1" })
-eq(ngx.status .. ":" .. v[3] .. ":" .. capture.req.code .. ":" .. capture.req.secret, "401:code:123456:", "wrong code: asked again (spaces removed, password not resent)")
-v = post(6, { username = "alice", secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
-  { result = "enroll", event = "login_enroll", step = "step-2", qr_png = "data:image/png;base64,AAAA", key = "JBSWY3DP" })
-eq(v[2] .. ":" .. v[8] .. ":" .. v[9] .. ":" .. ngx.var.corvus_rule, "enroll:data:image/png;base64,AAAA:JBSWY3DP:login:enroll", "first sign-in: enrolment with QR code and key")
-v = post(6, { username = "alice", secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
-  { result = "enroll", step = "bad step!", qr_png = "javascript:alert(1)" })
+v = post(
+  6,
+  { username = "alice", secret = "pw", r = "/app", csrf = login.make_form(6, "app.example", form_nonce, now) },
+  { result = "totp", event = "login_totp", step = "step-1" }
+)
+eq(
+  ngx.status .. ":" .. v[1] .. ":" .. v[2] .. ":" .. v[7] .. ":" .. capture.req.username,
+  "200:users:totp:step-1:alice",
+  "password accepted: code step"
+)
+v = post(6, {
+  username = "alice",
+  step = "step-1",
+  code = "12 34 56",
+  secret = "ignored",
+  csrf = login.make_form(6, "app.example", form_nonce, now),
+}, { result = "totp", event = "login_failed", step = "step-1" })
+eq(
+  ngx.status .. ":" .. v[3] .. ":" .. capture.req.code .. ":" .. capture.req.secret,
+  "401:code:123456:",
+  "wrong code: asked again (spaces removed, password not resent)"
+)
+v = post(
+  6,
+  { username = "alice", secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
+  { result = "enroll", event = "login_enroll", step = "step-2", qr_png = "data:image/png;base64,AAAA", key = "JBSWY3DP" }
+)
+eq(
+  v[2] .. ":" .. v[8] .. ":" .. v[9] .. ":" .. ngx.var.corvus_rule,
+  "enroll:data:image/png;base64,AAAA:JBSWY3DP:login:enroll",
+  "first sign-in: enrolment with QR code and key"
+)
+v = post(
+  6,
+  { username = "alice", secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
+  { result = "enroll", step = "bad step!", qr_png = "javascript:alert(1)" }
+)
 eq(ngx.status .. ":" .. v[3], "401:fail", "an answer with an unusable step is treated as a failure")
-v = post(6, { username = string.rep("u", 200), secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
-  { result = "ok", event = "login_succeeded", user_id = 7, version = 2 })
+post(
+  6,
+  { username = string.rep("u", 200), secret = "pw", csrf = login.make_form(6, "app.example", form_nonce, now) },
+  { result = "ok", event = "login_succeeded", user_id = 7, version = 2 }
+)
 eq(out.exit .. ":" .. capture.req.username, "303:", "over-long form fields are dropped")
 
 -- ---------------------------------------------------------------- logout
@@ -681,7 +867,9 @@ local function respond(status, o)
   o.uri = o.uri or "/missing"
   o.ip = o.ip or "192.0.2.200"
   request(o)
-  for k, x in pairs(o.ctx or {}) do ngx.ctx[k] = x end
+  for k, x in pairs(o.ctx or {}) do
+    ngx.ctx[k] = x
+  end
   rules.log(1, o.room)
 end
 recorded = 0
@@ -689,10 +877,14 @@ respond(404)
 eq(recorded, 1, "every request is handed to the access log")
 eq(bb:get("192.0.2.200|1"), nil, "no settings pushed: nothing counted")
 
-JSON.BANS = { ips = {}, removed = {}, bb = { enabled = true, codes = { 404, "403", "x" }, threshold = 3, window = 60, duration = 900, exempt = { "c6336400/24" } } }
+JSON.BANS = {
+  ips = {},
+  removed = {},
+  bb = { enabled = true, codes = { 404, "403", "x" }, threshold = 3, window = 60, duration = 900, exempt = { "c6336400/24" } },
+}
 request({ method = "PUT", body = "BANS", headers = { x_corvus_status_key = STATUS_KEY } })
 rules.set_bans()
-T.set_time(now + 2)   -- each worker looks for new settings at most once a second
+T.set_time(now + 2) -- each worker looks for new settings at most once a second
 respond(200)
 eq(bb:get("192.0.2.200|1"), nil, "other status codes are not counted")
 respond(404, { ip = "198.51.100.9" })
@@ -713,18 +905,28 @@ end
 
 respond(404)
 respond(403, { room = true, ctx = { corvus_wr = "pass" } })
-eq(bb:get("192.0.2.200|1") .. ":" .. bb:get("192.0.2.200|1|404") .. ":" .. bb:get("192.0.2.200|1|403"), "2:1:1", "counted per client and status")
+eq(
+  bb:get("192.0.2.200|1") .. ":" .. bb:get("192.0.2.200|1|404") .. ":" .. bb:get("192.0.2.200|1|403"),
+  "2:1:1",
+  "counted per client and status"
+)
 eq(bans:get("192.0.2.200"), nil, "below the threshold: no ban")
 warned = 0
 respond(404)
 eq(bans:get("192.0.2.200"), "bb", "threshold reached: banned at once")
 eq(warned, 1, "ban logged")
 local rec = JSON[bb_q:get("p:192.0.2.200")]
-eq(rec.ip .. ":" .. rec.host .. ":" .. rec.counts["404"] .. ":" .. rec.counts["403"] .. ":" .. rec.window, "192.0.2.200:app.example:2:1:60", "pending record for corvus-control")
+eq(
+  rec.ip .. ":" .. rec.host .. ":" .. rec.counts["404"] .. ":" .. rec.counts["403"] .. ":" .. rec.window,
+  "192.0.2.200:app.example:2:1:60",
+  "pending record for corvus-control"
+)
 eq(bb:get("192.0.2.200|1"), nil, "counters reset after the ban")
 respond(404)
 eq(bb:get("192.0.2.200|1"), nil, "a banned client is not counted again")
-for i = 1, 3 do respond(404, { ip = "2001:db8:5:6::" .. i, bin = "\32\1\13\184\0\5\0\6" .. string.rep("\0", 7) .. string.char(i) }) end
+for i = 1, 3 do
+  respond(404, { ip = "2001:db8:5:6::" .. i, bin = "\32\1\13\184\0\5\0\6" .. string.rep("\0", 7) .. string.char(i) })
+end
 eq(bans:get("2001:0db8:0005:0006"), "bb", "IPv6 clients are counted and banned by their /64")
 
 -- settings switched off
@@ -740,5 +942,7 @@ respond(404, { ip = "192.0.2.201" })
 eq(recorded > 10, true, "without the shared dict requests are still logged")
 ngx.shared.corvus_bb_q = bb_q
 
-for _, p in ipairs(files) do os.remove(p) end
+for _, p in ipairs(files) do
+  os.remove(p)
+end
 T.done("rules_request_test")

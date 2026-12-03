@@ -17,33 +17,37 @@ local redis = { calls = 0, connects = 0, auths = 0, closed = 0, kept = 0, reused
 package.loaded["resty.redis"] = {
   new = function()
     local r = {}
-    function r:set_timeouts() end
-    function r:connect(host, port)
+    function r.set_timeouts() end
+    function r.connect(_, host, port)
       redis.connects = redis.connects + 1
       redis.host, redis.port = host, port
       if redis.down then return nil, "connection refused" end
       return true
     end
-    function r:get_reused_times() return redis.reused end
-    function r:auth(user, pass)
+    function r.get_reused_times() return redis.reused end
+    function r.auth(_, user)
       redis.auths = redis.auths + 1
       redis.user = user
       if redis.bad_auth then return nil, "WRONGPASS invalid username-password pair" end
       return "OK"
     end
-    function r:close() redis.closed = redis.closed + 1 end
-    function r:set_keepalive() redis.kept = redis.kept + 1 end
+    function r.close() redis.closed = redis.closed + 1 end
+    function r.set_keepalive() redis.kept = redis.kept + 1 end
     local function eval(keys_n, ...)
       redis.calls = redis.calls + 1
       if redis.reply_err then return nil, redis.reply_err end
       local a = { ... }
       local keys, argv = {}, {}
-      for i = 1, keys_n do keys[i] = a[i] end
-      for i = keys_n + 1, #a do argv[#argv + 1] = tostring(a[i]) end
+      for i = 1, keys_n do
+        keys[i] = a[i]
+      end
+      for i = keys_n + 1, #a do
+        argv[#argv + 1] = tostring(a[i])
+      end
       redis.op, redis.keys = argv[1], keys
       return F.eval(script, keys, argv)
     end
-    function r:evalsha(sha, n, ...)
+    function r.evalsha(_, sha, n, ...)
       redis.sha = sha
       if redis.noscript then
         redis.noscript = false
@@ -51,11 +55,14 @@ package.loaded["resty.redis"] = {
       end
       return eval(n, ...)
     end
-    function r:eval(src, n, ...)
+    function r.eval(_, _src, n, ...)
       redis.evals = (redis.evals or 0) + 1
       return eval(n, ...)
     end
-    function r:del(...) redis.deleted = { ... }; F.wipe() end
+    function r.del(_, ...)
+      redis.deleted = { ... }
+      F.wipe()
+    end
     return r
   end,
 }
@@ -63,7 +70,10 @@ package.loaded["resty.redis"] = {
 -- cjson.safe: the policy file holds a token for a prepared table; responses are kept as tables
 local POLICY
 package.loaded["cjson.safe"] = {
-  decode = function(s) if s == "POLICY" then return POLICY end return nil, "bad json" end,
+  decode = function(s)
+    if s == "POLICY" then return POLICY end
+    return nil, "bad json"
+  end,
   encode = function(v) return v end,
 }
 
@@ -71,14 +81,25 @@ local function dict()
   local d = { data = {}, exp = {} }
   function d:get(k)
     local e = self.exp[k]
-    if e and e <= ngx.time() then self.data[k], self.exp[k] = nil, nil end
+    if e and e <= ngx.time() then
+      self.data[k], self.exp[k] = nil, nil
+    end
     return self.data[k]
   end
-  function d:set(k, v, ttl) self.data[k], self.exp[k] = v, ttl and ttl > 0 and (ngx.time() + ttl) or nil; return true end
-  function d:add(k, v, ttl) if self:get(k) ~= nil then return false, "exists" end return self:set(k, v, ttl) end
+  function d:set(k, v, ttl)
+    self.data[k], self.exp[k] = v, ttl and ttl > 0 and (ngx.time() + ttl) or nil
+    return true
+  end
+  function d:add(k, v, ttl)
+    if self:get(k) ~= nil then return false, "exists" end
+    return self:set(k, v, ttl)
+  end
   function d:incr(k, by, init, ttl)
     local cur = self:get(k)
-    if cur == nil then self:set(k, init, ttl); cur = init end
+    if cur == nil then
+      self:set(k, init, ttl)
+      cur = init
+    end
     self.data[k] = cur + by
     return cur + by
   end
@@ -87,13 +108,20 @@ end
 
 local ENV = {}
 local real_getenv = os.getenv
-os.getenv = function(k) if k:sub(1, 7) == "CORVUS_" then return ENV[k] end return real_getenv(k) end
+os.getenv = function(k)
+  if k:sub(1, 7) == "CORVUS_" then return ENV[k] end
+  return real_getenv(k)
+end
 
 local errors = 0
 ngx.ERR = 4
-ngx.log = function(level) if level == ngx.ERR then errors = errors + 1 end end
-ngx.sha1_bin = function(s) return string.rep("\171", 20) end
-ngx.escape_uri = function(s) return (s:gsub("[^%w/._~-]", function(c) return ("%%%02X"):format(c:byte()) end)) end
+ngx.log = function(level)
+  if level == ngx.ERR then errors = errors + 1 end
+end
+ngx.sha1_bin = function() return string.rep("\171", 20) end
+ngx.escape_uri = function(s)
+  return (s:gsub("[^%w/._~-]", function(c) return ("%%%02X"):format(c:byte()) end))
+end
 ngx.now = function() return ngx.time() + 0.5 end
 ngx.req = {}
 
@@ -105,16 +133,28 @@ local function request(o)
   ngx.status = nil
   ngx.header = out.headers
   ngx.var = {
-    corvus_room = o.room, corvus_host_room = o.host_room, uri = o.uri, request_uri = o.request_uri or o.uri or "/",
-    scheme = o.scheme or "https", remote_addr = o.ip or "203.0.113.7", http_user_agent = o.ua or "Mozilla/5.0 Firefox/133.0",
-    http_accept = o.accept, http_origin = o.origin, http_host = "shop.example", http_sec_fetch_site = o.sfs,
+    corvus_room = o.room,
+    corvus_host_room = o.host_room,
+    uri = o.uri,
+    request_uri = o.request_uri or o.uri or "/",
+    scheme = o.scheme or "https",
+    remote_addr = o.ip or "203.0.113.7",
+    http_user_agent = o.ua or "Mozilla/5.0 Firefox/133.0",
+    http_accept = o.accept,
+    http_origin = o.origin,
+    http_host = "shop.example",
+    http_sec_fetch_site = o.sfs,
     http_x_corvus_debug_key = o.debug_key,
   }
-  for k, v in pairs(o.cookies or {}) do ngx.var["cookie_" .. k] = v end
+  for k, v in pairs(o.cookies or {}) do
+    ngx.var["cookie_" .. k] = v
+  end
   ngx.req.get_method = function() return o.method or "GET" end
   ngx.print = function(b) out.body = b end
   ngx.exit = function(s) out.status = s end
-  ngx.redirect = function(to, s) out.redirect, out.status = to, s end
+  ngx.redirect = function(to, s)
+    out.redirect, out.status = to, s
+  end
   return out
 end
 
@@ -134,9 +174,13 @@ local wr = require("corvus.waitroom")
 
 local dir = os.getenv("TMPDIR") or "/tmp"
 local policy_path = dir .. "/corvus-wr-policy-" .. tostring(os.time()) .. ".json"
-local f = assert(io.open(policy_path, "w")); f:write("POLICY"); f:close()
+local f = assert(io.open(policy_path, "w"))
+f:write("POLICY")
+f:close()
 local bad_path = policy_path .. ".bad"
-f = assert(io.open(bad_path, "w")); f:write("{"); f:close()
+f = assert(io.open(bad_path, "w"))
+f:write("{")
+f:close()
 
 local function init_err(path)
   local ok, err = pcall(wr.init, path)
@@ -159,19 +203,25 @@ eq(init_err(policy_path):find("invalid waiting room name", 1, true) ~= nil, true
 POLICY = { waitrooms = { shop = { fail = "maybe" } } }
 eq(init_err(policy_path):find("fail must be open|closed", 1, true) ~= nil, true, "fail policy is checked")
 
-POLICY = { waitrooms = {
-  shop = { capacity = 1, refresh = 15, max_new_per_ip = 3 },
-  ["vip-room"] = { capacity = 1, fail = "closed", bind_ip = true, max_new_per_ip = 0 },
-  off = { enabled = false },
-} }
+POLICY = {
+  waitrooms = {
+    shop = { capacity = 1, refresh = 15, max_new_per_ip = 3 },
+    ["vip-room"] = { capacity = 1, fail = "closed", bind_ip = true, max_new_per_ip = 0 },
+    off = { enabled = false },
+  },
+}
 ENV.CORVUS_POLICY_FILE = policy_path
 eq(init_err(nil), nil, "init with the policy file from the environment")
-os.remove(policy_path); os.remove(bad_path)
+os.remove(policy_path)
+os.remove(bad_path)
 
 local now = 1800000000
 T.set_time(now)
 F.at(now)
-local function at(t) T.set_time(t); F.at(t) end
+local function at(t)
+  T.set_time(t)
+  F.at(t)
+end
 ngx.shared = { corvus_wr_state = dict(), corvus_wr_ip = dict() }
 
 -- ---------------------------------------------------------------- access: unknown room
@@ -194,7 +244,11 @@ eq(ngx.ctx.corvus_cookies[1]:find("; Secure; SameSite=None", 1, true) ~= nil, tr
 request({ room = "shop", uri = "/api", method = "POST", scheme = "http" })
 wr.access()
 eq(out.status, 429, "first visit (API call): 429")
-eq(out.body.status .. ":" .. out.body.retry_after .. ":" .. out.headers["Retry-After"], "retry:1:1", "API client told to retry in a second")
+eq(
+  out.body.status .. ":" .. out.body.retry_after .. ":" .. out.headers["Retry-After"],
+  "retry:1:1",
+  "API client told to retry in a second"
+)
 eq(ngx.ctx.corvus_cookies[1]:find("; SameSite=Lax", 1, true) ~= nil, true, "http: SameSite=Lax, not Secure")
 
 -- ---------------------------------------------------------------- access: admit, fast path, refresh
@@ -231,14 +285,29 @@ eq(ngx.ctx.corvus_wr, "cookie-check", "copied cookie in another browser: new vis
 request({ room = "shop", uri = "/", ip = "203.0.113.8", accept = "text/html" })
 wr.access()
 local q_b = set_cookies().corvus_q_shop
-request({ room = "shop", uri = "/p", request_uri = "/p?a=b c", ip = "203.0.113.8", accept = "text/html", cookies = { corvus_q_shop = q_b } })
+request({
+  room = "shop",
+  uri = "/p",
+  request_uri = "/p?a=b c",
+  ip = "203.0.113.8",
+  accept = "text/html",
+  cookies = { corvus_q_shop = q_b },
+})
 wr.access()
 eq(ngx.ctx.corvus_wr, "queue", "B joins the line (capacity 1)")
-eq(out.status .. " " .. out.redirect, "302 /__corvus/wait/shop?r=/p%3Fa%3Db%20c", "browser sent to the waiting page with the return path")
+eq(
+  out.status .. " " .. out.redirect,
+  "302 /__corvus/wait/shop?r=/p%3Fa%3Db%20c",
+  "browser sent to the waiting page with the return path"
+)
 request({ room = "shop", uri = "/api", ip = "203.0.113.8", method = "POST", cookies = { corvus_q_shop = q_b } })
 wr.access()
 eq(ngx.ctx.corvus_wr, "wait", "B again: already in line, not counted twice")
-eq(out.status .. ":" .. out.body.status .. ":" .. out.body.rank .. ":" .. out.headers["Retry-After"], "429:waiting:1:3", "API client: 429 with its place")
+eq(
+  out.status .. ":" .. out.body.status .. ":" .. out.body.rank .. ":" .. out.headers["Retry-After"],
+  "429:waiting:1:3",
+  "API client: 429 with its place"
+)
 
 -- ---------------------------------------------------------------- access: per-IP limit on new entries
 local function new_visitor(ip)
@@ -246,7 +315,8 @@ local function new_visitor(ip)
   wr.access()
   return set_cookies().corvus_q_shop
 end
-local c1, c2, c3, c4 = new_visitor("198.51.100.1"), new_visitor("198.51.100.1"), new_visitor("198.51.100.1"), new_visitor("198.51.100.1")
+local c1, c2, c3, c4 =
+  new_visitor("198.51.100.1"), new_visitor("198.51.100.1"), new_visitor("198.51.100.1"), new_visitor("198.51.100.1")
 for _, c in ipairs({ c1, c2, c3 }) do
   request({ room = "shop", uri = "/", ip = "198.51.100.1", cookies = { corvus_q_shop = c } })
   wr.access()
@@ -270,9 +340,11 @@ local function status(o)
   wr.endpoint()
   return out
 end
-request({ uri = "/__corvus/wr/nope/status" }); wr.endpoint()
+request({ uri = "/__corvus/wr/nope/status" })
+wr.endpoint()
 eq(out.status .. ":" .. out.body.status, "404:unknown_room", "unknown room")
-request({ uri = "/__corvus/wr/shop/status", host_room = "vip-room" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/status", host_room = "vip-room" })
+wr.endpoint()
 eq(out.status, 404, "a host only serves the room it is attached to")
 eq(status({ name = "off" }).body.released, true, "disabled room: everyone may go in")
 
@@ -282,12 +354,18 @@ eq(set_cookies().corvus_q_shop ~= nil, true, "status hands out the queue cookie"
 
 at(now + 30)
 status({ ip = "203.0.113.8", cookies = { corvus_q_shop = q_b } })
-eq(out.body.status .. ":" .. out.body.rank .. ":" .. out.body.poll .. ":" .. out.body.capacity, "waiting:1:3:1", "B polls: first in line")
+eq(
+  out.body.status .. ":" .. out.body.rank .. ":" .. out.body.poll .. ":" .. out.body.capacity,
+  "waiting:1:3:1",
+  "B polls: first in line"
+)
 status({ cookies = { corvus_q_shop = q_a, corvus_a_shop = a_a2 } })
 eq(out.body.status, "active", "A polls with its cookies: active")
 
 -- more than 3 status calls a second from one session
-for _ = 1, 3 do status({ ip = "203.0.113.8", cookies = { corvus_q_shop = q_b } }) end
+for _ = 1, 3 do
+  status({ ip = "203.0.113.8", cookies = { corvus_q_shop = q_b } })
+end
 eq(out.status .. ":" .. out.body.status, "429:rate_limited", "a session polling too fast is limited")
 
 -- ---------------------------------------------------------------- leave
@@ -327,11 +405,16 @@ eq(redis.evals .. ":" .. ngx.ctx.corvus_wr, "1:refresh", "NOSCRIPT falls back to
 -- out of memory is overload ("busy"), never fail-open
 redis.reply_err = "OOM command not allowed when used memory > 'maxmemory'"
 errors = 0
-request({ room = "shop", uri = "/", ip = "203.0.113.9", accept = "text/html" }); wr.access()
+request({ room = "shop", uri = "/", ip = "203.0.113.9", accept = "text/html" })
+wr.access()
 local q_c = set_cookies().corvus_q_shop
 request({ room = "shop", uri = "/", ip = "203.0.113.9", accept = "text/html", cookies = { corvus_q_shop = q_c } })
 wr.access()
-eq(ngx.ctx.corvus_wr .. ":" .. out.status .. ":" .. out.headers["Retry-After"], "full:429:30", "store out of memory: queue full page")
+eq(
+  ngx.ctx.corvus_wr .. ":" .. out.status .. ":" .. out.headers["Retry-After"],
+  "full:429:30",
+  "store out of memory: queue full page"
+)
 eq(ngx.shared.corvus_wr_state:get("redis_down"), nil, "OOM does not open the circuit breaker")
 request({ room = "shop", uri = "/", ip = "203.0.113.9", cookies = { corvus_q_shop = q_c } })
 wr.access()
@@ -370,15 +453,20 @@ at(now + 200)
 POLICY = nil
 ENV.CORVUS_REDIS_PASSWORD, ENV.CORVUS_REDIS_HOST, ENV.CORVUS_REDIS_PORT = "pw", "127.0.0.1", "6390"
 ENV.CORVUS_DEBUG_KEY = "debug-key-0123456789"
-POLICY = { waitrooms = {
-  shop = { capacity = 1, refresh = 15, max_new_per_ip = 3 },
-  ["vip-room"] = { capacity = 1, fail = "closed", bind_ip = true, max_new_per_ip = 0 },
-} }
-f = assert(io.open(policy_path, "w")); f:write("POLICY"); f:close()
+POLICY = {
+  waitrooms = {
+    shop = { capacity = 1, refresh = 15, max_new_per_ip = 3 },
+    ["vip-room"] = { capacity = 1, fail = "closed", bind_ip = true, max_new_per_ip = 0 },
+  },
+}
+f = assert(io.open(policy_path, "w"))
+f:write("POLICY")
+f:close()
 eq(init_err(policy_path), nil, "re-init with a store password and the debug key")
 os.remove(policy_path)
 
-request({ room = "vip-room", uri = "/", ip = "2001:db8:1:2::9", accept = "text/html" }); wr.access()
+request({ room = "vip-room", uri = "/", ip = "2001:db8:1:2::9", accept = "text/html" })
+wr.access()
 local q_v = set_cookies().corvus_q_vip_room
 eq(q_v ~= nil, true, "cookie name uses the room name with underscores")
 request({ room = "vip-room", uri = "/", ip = "2001:db8:1:2::9", cookies = { corvus_q_vip_room = q_v } })
@@ -390,7 +478,13 @@ local a_v = set_cookies().corvus_a_vip_room
 request({ room = "vip-room", uri = "/", ip = "2001:db8:1:ffff::1", cookies = { corvus_a_vip_room = a_v } })
 wr.access()
 eq(ngx.ctx.corvus_wr, "pass", "same /48: the token verifies")
-request({ room = "vip-room", uri = "/", ip = "2001:db8:2::1", accept = "text/html", cookies = { corvus_a_vip_room = a_v, corvus_q_vip_room = q_v } })
+request({
+  room = "vip-room",
+  uri = "/",
+  ip = "2001:db8:2::1",
+  accept = "text/html",
+  cookies = { corvus_a_vip_room = a_v, corvus_q_vip_room = q_v },
+})
 wr.access()
 eq(ngx.ctx.corvus_wr, "cookie-check", "another network: the copied cookies do not verify")
 local auths = redis.auths
@@ -405,45 +499,70 @@ errors = 0
 at(now + 210)
 request({ room = "vip-room", uri = "/", ip = "2001:db8:1:2::9", accept = "text/html", cookies = { corvus_q_vip_room = q_v } })
 wr.access()
-eq(ngx.ctx.corvus_wr .. ":" .. out.status .. ":" .. out.headers["Retry-After"], "fail-closed:503:10", "fail-closed room: 503 page when the store is unavailable")
+eq(
+  ngx.ctx.corvus_wr .. ":" .. out.status .. ":" .. out.headers["Retry-After"],
+  "fail-closed:503:10",
+  "fail-closed room: 503 page when the store is unavailable"
+)
 eq(errors > 0, true, "store failure logged")
 at(now + 220)
 request({ room = "vip-room", uri = "/", ip = "2001:db8:1:2::9", method = "POST", cookies = { corvus_q_vip_room = q_v } })
 wr.access()
 eq(out.status .. ":" .. out.body.status, "503:unavailable", "fail-closed room: 503 JSON for API clients")
 at(now + 230)
-request({ uri = "/__corvus/wr/vip-room/status", ip = "2001:db8:1:2::9", cookies = { corvus_q_vip_room = q_v } }); wr.endpoint()
+request({ uri = "/__corvus/wr/vip-room/status", ip = "2001:db8:1:2::9", cookies = { corvus_q_vip_room = q_v } })
+wr.endpoint()
 eq(out.status .. ":" .. out.body.status, "503:unavailable", "status of a fail-closed room: 503")
 at(now + 240)
-request({ uri = "/__corvus/wr/vip-room/leave", method = "POST", ip = "2001:db8:1:2::9", sfs = "same-origin", cookies = { corvus_q_vip_room = q_v } }); wr.endpoint()
+request({
+  uri = "/__corvus/wr/vip-room/leave",
+  method = "POST",
+  ip = "2001:db8:1:2::9",
+  sfs = "same-origin",
+  cookies = { corvus_q_vip_room = q_v },
+})
+wr.endpoint()
 eq(out.status, 503, "leave while the store is unavailable: 503, cookies kept")
 eq(set_cookies().corvus_q_vip_room, nil, "cookies not cleared when the release failed")
 redis.bad_auth = false
 redis.down = true
 at(now + 250)
-request({ uri = "/__corvus/wr/vip-room/reset", method = "POST", debug_key = "debug-key-0123456789" }); wr.endpoint()
+request({ uri = "/__corvus/wr/vip-room/reset", method = "POST", debug_key = "debug-key-0123456789" })
+wr.endpoint()
 eq(out.status, 503, "reset while the store is down: 503")
 redis.down = false
 
 -- ---------------------------------------------------------------- reset / stats (debug key)
 at(now + 300)
-request({ uri = "/__corvus/wr/shop/stats" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/stats" })
+wr.endpoint()
 eq(out.status, 403, "stats without the debug key refused")
-request({ uri = "/__corvus/wr/shop/stats", debug_key = "wrong" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/stats", debug_key = "wrong" })
+wr.endpoint()
 eq(out.status, 403, "stats with a wrong key refused")
-request({ uri = "/__corvus/wr/shop/reset", method = "POST", debug_key = "wrong" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/reset", method = "POST", debug_key = "wrong" })
+wr.endpoint()
 eq(out.status, 403, "reset with a wrong key refused")
-request({ uri = "/__corvus/wr/shop/stats", debug_key = "debug-key-0123456789" }); wr.endpoint()
-eq(out.status .. ":" .. out.body.room .. ":" .. out.body.capacity .. ":" .. redis.op, "200:shop:1:stats", "stats with the debug key")
-request({ uri = "/__corvus/wr/shop/reset", method = "POST", debug_key = "debug-key-0123456789" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/stats", debug_key = "debug-key-0123456789" })
+wr.endpoint()
+eq(
+  out.status .. ":" .. out.body.room .. ":" .. out.body.capacity .. ":" .. redis.op,
+  "200:shop:1:stats",
+  "stats with the debug key"
+)
+request({ uri = "/__corvus/wr/shop/reset", method = "POST", debug_key = "debug-key-0123456789" })
+wr.endpoint()
 eq(out.status .. ":" .. out.body.status .. ":" .. #redis.deleted, "200:reset:6", "reset wipes the six keys of the room")
 redis.reply_err = "ERR boom"
-request({ uri = "/__corvus/wr/shop/stats", debug_key = "debug-key-0123456789" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/stats", debug_key = "debug-key-0123456789" })
+wr.endpoint()
 eq(out.status, 503, "stats while the store fails: 503")
 redis.reply_err = nil
-request({ uri = "/__corvus/wr/shop/unknown" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/unknown" })
+wr.endpoint()
 eq(out.status .. ":" .. out.body.status, "404:not_found", "unknown action")
-request({ uri = "/__corvus/wr/shop/status", method = "DELETE" }); wr.endpoint()
+request({ uri = "/__corvus/wr/shop/status", method = "DELETE" })
+wr.endpoint()
 eq(out.status, 404, "wrong method")
 
 T.done("waitroom_access_test")

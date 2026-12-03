@@ -1,7 +1,7 @@
 // Sorting for the Certificates page, kept out of the component so it can be unit tested.
 import type { Certificate } from "../api";
 
-export type CertSort = { key: "name" | "expires"; dir: 1 | -1 };
+export interface CertSort { key: "name" | "expires"; dir: 1 | -1 }
 
 // Certificates without an expiry date stay last in both directions.
 export function sortCerts(a: Certificate, b: Certificate, s: CertSort): number {
