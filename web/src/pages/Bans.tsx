@@ -12,9 +12,10 @@ import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
 import { copyText, fmtDateTime, relTime } from "../lib/utils";
+import { isScanExclude, normalizeScanExclude } from "../lib/scanExclude";
 
 interface IPBan { id: number; ip: string; reason: string; source: "auto" | "manual"; offenses: number; created_at: string; expires_at: string | null }
-interface AutoBan { enabled: boolean; threshold: number; window_s: number; duration_s: number; max_duration_s: number; permanent_after: number; include_scans: boolean; scan_threshold: number; exempt: string[];
+interface AutoBan { enabled: boolean; threshold: number; window_s: number; duration_s: number; max_duration_s: number; permanent_after: number; include_scans: boolean; scan_threshold: number; scan_exclude?: string[]; exempt: string[];
   bad_behaviour: boolean; bad_behaviour_codes: number[]; bad_behaviour_threshold: number; bad_behaviour_window_s: number; }
 
 const DURATIONS: { v: number; k: "dur15m" | "dur1h" | "dur24h" | "dur7d" | "durForever" }[] = [
@@ -119,6 +120,11 @@ export default function Bans() {
                       <Callout tone="warn">{t("banNatWarn")}</Callout>
                     </>
                   )}
+                  {/* also quiets the "possible scanner" alert, so shown with automatic bans or scanner bans off */}
+                  <Field label={t("banScanExclude")} hint={t("banScanExcludeHint")} error={s.enabled ? undefined : fieldErr(saveSettings.error, "autoban")}>
+                    <TagInput label={t("banScanExclude")} value={s.scan_exclude ?? []} validate={isScanExclude}
+                      onChange={(v) => setS({ ...s, scan_exclude: [...new Set(v.map((x) => normalizeScanExclude(x) ?? x.trim()))] })} placeholder="app.example.com/api/auth/" />
+                  </Field>
                   {saveSettings.error != null && !fieldErr(saveSettings.error, "autoban") && <ErrorBox error={saveSettings.error} />}
                   {can && <div className="flex justify-end"><Button type="submit" variant="primary" loading={saveSettings.busy} disabled={!dirty}><Save className="h-4 w-4" />{t("save")}</Button></div>}
                 </>
