@@ -13,24 +13,39 @@
 
 **Active Web Protection Gateway**
 
+Self-hosted reverse proxy with a built-in WAF: as easy as Nginx Proxy Manager, plus attack blocking, auto-bans, rate limits, a bot challenge and a waiting room. One container, Apache-2.0, every feature free.
+
 <a href="https://github.com/corvus-gateway/corvus/releases/latest"><img src="https://img.shields.io/github/v/release/corvus-gateway/corvus?label=version&color=2ea44f&style=for-the-badge" alt="Latest release"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=for-the-badge" alt="License: Apache-2.0"></a>
 <a href="https://github.com/corvus-gateway/corvus/pkgs/container/gateway"><img src="https://img.shields.io/badge/ghcr.io-corvus--gateway%2Fgateway-24292f.svg?style=for-the-badge&logo=docker&logoColor=white" alt="Container image: ghcr.io/corvus-gateway/gateway"></a>
 <a href="https://hub.docker.com/r/corvusgateway/gateway"><img src="https://img.shields.io/badge/docker.io-corvusgateway%2Fgateway-1d63ed.svg?style=for-the-badge&logo=docker&logoColor=white" alt="Container image: docker.io/corvusgateway/gateway"></a>
 <a href="https://github.com/corvus-gateway/corvus/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/corvus-gateway/corvus/ci.yml?branch=main&label=CI&style=for-the-badge" alt="CI status"></a>
 
-<img src="https://img.shields.io/badge/OpenResty-1.31-00b140?style=flat-square" alt="OpenResty 1.31">
-<img src="https://img.shields.io/badge/Go-1.26-00add8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26">
-<img src="https://img.shields.io/badge/React-18-61dafb?style=flat-square&logo=react&logoColor=black" alt="React 18">
-<img src="https://img.shields.io/badge/i18n-8_languages-8250df?style=flat-square" alt="Console in 8 languages">
-<img src="https://img.shields.io/badge/platform-amd64_|_arm64-555?style=flat-square&logo=docker&logoColor=white" alt="Platforms: amd64 and arm64">
-<a href="https://scorecard.dev/viewer/?uri=github.com/corvus-gateway/corvus"><img src="https://api.scorecard.dev/projects/github.com/corvus-gateway/corvus/badge?style=flat-square" alt="OpenSSF Scorecard"></a>
-<a href="https://www.bestpractices.dev/projects/16315"><img src="https://www.bestpractices.dev/projects/16315/badge" alt="OpenSSF Best Practices"></a>
-<a href="https://corvusgateway.org/docs/reference/hardened/"><img src="https://slsa.dev/images/gh-badge-level3.svg" alt="SLSA Build Level 3"></a>
-<a href="https://deepwiki.com/corvus-gateway/corvus"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
-<a href="https://www.bestpractices.dev/projects/16315/baseline-1"><img src="https://www.bestpractices.dev/projects/16315/baseline" alt="OpenSSF Baseline"></a>
+<br><br>
+
+<img src="assets/demo/corvus-demo.gif" alt="Corvus console: live traffic, attacks blocked by default, IP bans and an access queue" width="900">
+
+<a href="#quick-setup"><b>Quick Setup (5 minutes)</b></a> · <a href="https://corvusgateway.org/docs/">Documentation</a> · <a href="https://youtu.be/wtd2yBssBUk">2-minute video</a> · <a href="#screenshots">Screenshots</a>
+
+If Corvus saves you from bolting a WAF onto your reverse proxy, a star on GitHub helps other self-hosters find it.
 
 </div>
+
+| | Corvus | Nginx Proxy Manager | plain nginx |
+|---|:---:|:---:|:---:|
+| Web console for hosts and certificates | ✅ | ✅ | ❌ config files |
+| Let's Encrypt with auto-renewal | ✅ | ✅ | 🧩 certbot or ACME module |
+| Exploit-path blocking on by default, request body inspection | ✅ | ⚠️ exploit-path on/off switch only¹ | 🧩 ModSecurity |
+| Automatic IP bans for repeat attackers | ✅ | 🧩 CrowdSec / fail2ban | 🧩 fail2ban |
+| Rate limits | ✅ per host, with dry run | 🧩 custom config | 🧩 `limit_req` config |
+| Country / IP / path / User-Agent rules | ✅ | ⚠️ IP access lists only¹ | 🧩 config + GeoIP2 module |
+| Bot challenge without a CAPTCHA service | ✅ | ❌ | ❌ |
+| Waiting room for traffic spikes | ✅ | ❌ | ❌ |
+| Live traffic monitor and request log search | ✅ | ❌ log files | ❌ log files |
+| Versioned config with rollback, each change tested with `openresty -t` | ✅ | ❌¹ | 🧩 by hand (`nginx -t`, your own backups) |
+
+✅ built in · 🧩 needs extra config, a module or another tool · ⚠️ partly · ❌ not available.
+¹ NPM facts from the Corvus maintainer's comparison, checked November 2026; NPM may have changed since. Corvus is young (1.x) and has no HTTP/3, Docker-label config or SSO in front of apps — see the [full comparison](https://corvusgateway.org/docs/compare/) for where others fit better.
 
 Corvus is a free, open-source (Apache-2.0), self-hosted **reverse proxy with a built-in web
 application firewall (WAF)**. It is as easy to run as Nginx Proxy Manager (domains, forwarding
@@ -41,12 +56,18 @@ spikes. One Docker container, every feature free, and no traffic is sent to a th
 [How it compares](https://corvusgateway.org/docs/compare/) with Nginx Proxy Manager, Caddy, Traefik,
 BunkerWeb, SafeLine and others.
 
-<p align="center"><img src="assets/demo/corvus-demo.gif" alt="Corvus demo" width="900"></p>
-<p align="center"><a href="https://youtu.be/wtd2yBssBUk"><img src="https://img.shields.io/badge/YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a> <a href="https://youtu.be/wtd2yBssBUk"><b>Watch the 2-minute intro video</b></a></p>
-
-- [Quick Setup](#quick-setup)
-- [Documentation](https://corvusgateway.org/docs/)
-- [Screenshots](#screenshots)
+<p align="center">
+<img src="https://img.shields.io/badge/OpenResty-1.31-00b140?style=flat-square" alt="OpenResty 1.31">
+<img src="https://img.shields.io/badge/Go-1.26-00add8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26">
+<img src="https://img.shields.io/badge/React-18-61dafb?style=flat-square&logo=react&logoColor=black" alt="React 18">
+<img src="https://img.shields.io/badge/i18n-8_languages-8250df?style=flat-square" alt="Console in 8 languages">
+<img src="https://img.shields.io/badge/platform-amd64_|_arm64-555?style=flat-square&logo=docker&logoColor=white" alt="Platforms: amd64 and arm64">
+<a href="https://scorecard.dev/viewer/?uri=github.com/corvus-gateway/corvus"><img src="https://api.scorecard.dev/projects/github.com/corvus-gateway/corvus/badge?style=flat-square" alt="OpenSSF Scorecard"></a>
+<a href="https://www.bestpractices.dev/projects/16315"><img src="https://www.bestpractices.dev/projects/16315/badge" alt="OpenSSF Best Practices"></a>
+<a href="https://corvusgateway.org/docs/reference/hardened/"><img src="https://slsa.dev/images/gh-badge-level3.svg" alt="SLSA Build Level 3"></a>
+<a href="https://deepwiki.com/corvus-gateway/corvus"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
+<a href="https://www.bestpractices.dev/projects/16315/baseline-1"><img src="https://www.bestpractices.dev/projects/16315/baseline" alt="OpenSSF Baseline"></a>
+</p>
 
 ## Project Goal
 
