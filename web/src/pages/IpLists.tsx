@@ -18,12 +18,12 @@ import { isIpOrCidr } from "../lib/ip";
 import { LIMITS, isUaEntry, listKind } from "../lib/rules";
 import { toggleSort } from "../lib/sort";
 import { countOf, sortIpLists, updatedOf, type IpListSort } from "../lib/ipListSort";
+import { parseListItems, sourceHost } from "../lib/ipLists";
 import { cn, fmtDateTime, fmtNum, relTime } from "../lib/utils";
 
 type Source = "manual" | "url";
 interface Form { name: string; description: string; kind: ListKind; source: Source; url: string; refresh: number; text: string }
 const blank: Form = { name: "", description: "", kind: "ip", source: "manual", url: "", refresh: 3600, text: "" };
-const parseItems = (text: string) => [...new Set(text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))];
 const PREVIEW = 100;
 
 /** Presets only prefill the form; nothing is fetched until the operator saves. */
@@ -84,7 +84,7 @@ export default function IpLists() {
 
   const f = editing?.form;
   const feed = f?.source === "url";
-  const items = useMemo(() => (f && !feed ? parseItems(f.text) : []), [f, feed]);
+  const items = useMemo(() => (f && !feed ? parseListItems(f.text) : []), [f, feed]);
   const isUa = f?.kind === "user_agent";
   const max = isUa ? LIMITS.uaItems : LIMITS.listItems;
   const invalid = useMemo(() => items.filter((i) => !(isUa ? isUaEntry(i) : isIpOrCidr(i))), [items, isUa]);
@@ -156,7 +156,7 @@ export default function IpLists() {
                         </div>
                         {r.source_url && (
                           <div className="mt-0.5 flex items-center gap-1 truncate text-xs text-fg-subtle" title={r.source_url}>
-                            <Link2 className="h-3 w-3 shrink-0" aria-hidden />{hostOf(r.source_url)}
+                            <Link2 className="h-3 w-3 shrink-0" aria-hidden />{sourceHost(r.source_url)}
                             {r.fetch_error && <span className="ml-1 inline-flex items-center gap-1 text-warn" title={r.fetch_error}><AlertTriangle className="h-3 w-3" aria-hidden />{t("listFetchFailed")}</span>}
                           </div>
                         )}
@@ -315,10 +315,6 @@ function ListCheck({ id }: { id: number }) {
       {res?.missing && <p className="text-xs text-warn">{t("listDataMissing")}</p>}
     </div>
   );
-}
-
-function hostOf(u: string): string {
-  try { return new URL(u).host; } catch { return u; }
 }
 
 /** Delete confirmation that turns a 409 (still referenced by rules) into a friendly message. */
