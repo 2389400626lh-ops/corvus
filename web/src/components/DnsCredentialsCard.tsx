@@ -10,7 +10,8 @@ import { ConfirmDialog, RowMenu, Sheet, SheetCancel, useDirty } from "./ui/overl
 import { Table, THead, Td, Th, Tr } from "./ui/table";
 import type { Resource } from "../hooks/useResource";
 import type { DnsProvider } from "../hooks/useDnsProviders";
-import { DnsCredentialInputs, autoCredName } from "./DnsFields";
+import { DnsCredentialInputs } from "./DnsFields";
+import { autoCredName } from "../lib/dnsCreds";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
 import { useErrorToast } from "./ErrorHint";

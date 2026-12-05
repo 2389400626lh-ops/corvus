@@ -3,6 +3,7 @@ import type { DnsCredential } from "../api";
 import type { DnsProvider } from "../hooks/useDnsProviders";
 import { useResource } from "../hooks/useResource";
 import { useI18n } from "../i18n";
+import { autoCredName } from "../lib/dnsCreds";
 import { IdField, Input, Select, Textarea } from "./ui/form";
 
 /** A DNS-01 credential choice: a saved credential, or new credentials (saved with the certificate). */
@@ -19,15 +20,6 @@ export const dnsReady = (c: DnsChoice) => !!c.credential || c.creds.trim().lengt
 
 export function useDnsCredentials() {
   return useResource<DnsCredential[]>("/api/dns-credentials");
-}
-
-/** Next free automatic name ("Cloudflare", "Cloudflare 2", ...), as the server picks it. */
-export function autoCredName(list: DnsCredential[], providers: DnsProvider[], provider: string): string {
-  const base = providers.find((p) => p.id === provider)?.name ?? provider;
-  const used = new Set(list.map((c) => c.name));
-  let name = base;
-  for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
-  return name;
 }
 
 /** DNS provider select + credentials textarea prefilled with the provider template (NPM-style). */
