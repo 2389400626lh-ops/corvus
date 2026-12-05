@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Copy, ExternalLink, Lock, Pencil, Plus, ShieldAlert, Signpost, Trash2 } from "lucide-react";
+import { ArrowRight, Copy, ExternalLink, Eye, Lock, Pencil, Plus, ShieldAlert, Signpost, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, type RedirectionHost, type RedirectScheme } from "../api";
 import { NoteLine, NotesSection } from "../components/NotesField";
@@ -7,7 +7,7 @@ import { MoreDomains, SortTh, SslBadge, useCertificates, useHostList } from "../
 import { Pagination } from "../components/Pagination";
 import { ErrorBox, PageHeader, RefreshError, Toolbar, useSubmit } from "../components/common";
 import { Button } from "../components/ui/button";
-import { Badge, Card, EmptyState, Mono, TableSkeleton } from "../components/ui/display";
+import { Badge, Callout, Card, EmptyState, Mono, TableSkeleton } from "../components/ui/display";
 import { Field, FormSection, IdField, Input, Segmented, Select, SearchInput, Switch, SwitchRow, TagInput, Textarea, fieldErr } from "../components/ui/form";
 import { ConfirmDialog, RowMenu, Sheet, SheetCancel, useDirty } from "../components/ui/overlay";
 import { Table, THead, Td, Th, Tr } from "../components/ui/table";
@@ -41,6 +41,7 @@ function toForm(h: RedirectionHost): Form {
 export default function RedirectionHosts() {
   const { t, lang } = useI18n();
   const { can, isAdmin } = useCan();
+  const ro = !can;
   const hosts = useResource<RedirectionHost[]>("/api/redirection-hosts", { poll: 15000 });
   const { certs, byId: certById } = useCertificates();
   const providers = useDnsProviders();
@@ -71,7 +72,7 @@ export default function RedirectionHosts() {
   const incomplete = !f || f.domains.length === 0 || !f.forward_domain.trim();
 
   const save = async () => {
-    if (!editing) return;
+    if (!editing || ro) return;
     const { id, form, req } = editing;
     const body: Form & { certificate_request?: { email: string; dns_challenge: boolean; staging: boolean } & Partial<DnsRequest> } = { ...form };
     if (req) {
@@ -134,7 +135,9 @@ export default function RedirectionHosts() {
                         <NoteLine notes={h.notes} />
                       </Td>
                       <Td className="hidden md:table-cell">
-                        <Mono className="inline-flex items-center gap-1.5 text-fg-muted"><Badge>{h.http_code}</Badge><ArrowRight className="h-3 w-3 text-fg-subtle" aria-hidden />{redirectTarget(h)}</Mono>
+                        <button type="button" onClick={() => open(h)} className="group text-left">
+                          <Mono className="inline-flex items-center gap-1.5 text-fg-muted group-hover:text-brand"><Badge>{h.http_code}</Badge><ArrowRight className="h-3 w-3 text-fg-subtle" aria-hidden />{redirectTarget(h)}</Mono>
+                        </button>
                       </Td>
                       <Td className="hidden sm:table-cell"><SslBadge cert={h.certificate_id == null ? undefined : certById.get(h.certificate_id)} /></Td>
                       <Td className="hidden lg:table-cell">
@@ -167,85 +170,88 @@ export default function RedirectionHosts() {
       </Card>
 
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)} onSubmit={save} dirty={dirty} error={error} width="max-w-[38rem]"
-        title={editing?.id ? t("editRedirect") : t("addRedirect")} description={t("redirectSheetDesc")}
-        footer={<><SheetCancel /><Button type="submit" variant="primary" loading={busy} disabled={incomplete || !can || (!!req && !req.agree)}>{t("saveAndDeploy")}</Button></>}>
+        title={ro ? t("viewRedirect") : editing?.id ? t("editRedirect") : t("addRedirect")} description={t("redirectSheetDesc")}
+        footer={ro ? <Button onClick={() => setEditing(null)}>{t("close")}</Button> : <><SheetCancel /><Button type="submit" variant="primary" loading={busy} disabled={incomplete || !can || (!!req && !req.agree)}>{t("saveAndDeploy")}</Button></>}>
         {f && (<>
+          {ro && <div className="px-6 pt-5"><Callout tone="neutral" icon={Eye}>{t("readOnlyNotice")}</Callout></div>}
           {error && <div className="px-6 pt-5"><ErrorBox error={error} /></div>}
-          <FormSection title={t("secDomains")}>
-            <Field label={t("domains")} required hint={t("domainsHint")} error={fieldErr(error, "domains")}>
-              <TagInput label={t("domains")} value={f.domains} onChange={(v) => set({ domains: v })} placeholder="old.example.com, www.example.com" invalid={!!fieldErr(error, "domains")} />
-            </Field>
-          </FormSection>
+          <fieldset disabled={ro} className="min-w-0">
+            <FormSection title={t("secDomains")}>
+              <Field label={t("domains")} required hint={t("domainsHint")} error={fieldErr(error, "domains")}>
+                <TagInput label={t("domains")} value={f.domains} onChange={(v) => set({ domains: v })} placeholder="old.example.com, www.example.com" invalid={!!fieldErr(error, "domains")} disabled={ro} />
+              </Field>
+            </FormSection>
 
-          <FormSection title={t("secRedirect")}>
-            <Field label={t("redirectScheme")} hint={t("schemeAutoDesc")} error={fieldErr(error, "forward_scheme")}>
-              <Segmented label={t("redirectScheme")} value={f.forward_scheme} onChange={(v) => set({ forward_scheme: v as RedirectScheme })}
-                options={[{ value: "auto", label: t("schemeAuto") }, { value: "http", label: "http" }, { value: "https", label: "https" }]} />
-            </Field>
-            <IdField label={t("redirectTarget")} required hint={t("redirectTargetHint")} error={fieldErr(error, "forward_domain")}>
-              {(id) => <Input id={id} className="font-mono" value={f.forward_domain} onChange={(e) => set({ forward_domain: e.target.value })} placeholder="example.com" invalid={!!fieldErr(error, "forward_domain")} />}
-            </IdField>
-            <IdField label={t("redirectCode")} error={fieldErr(error, "http_code")}>
-              {(id) => (
-                <Select id={id} value={f.http_code} onChange={(e) => set({ http_code: Number(e.target.value) })}>
-                  {CODES.map((c) => <option key={c.code} value={c.code}>{t(c.label)}</option>)}
-                </Select>
-              )}
-            </IdField>
-            <SwitchRow label={t("preservePath")} description={t("preservePathDesc")} checked={f.preserve_path} onChange={(v) => set({ preserve_path: v })} />
-          </FormSection>
+            <FormSection title={t("secRedirect")}>
+              <Field label={t("redirectScheme")} hint={t("schemeAutoDesc")} error={fieldErr(error, "forward_scheme")}>
+                <Segmented label={t("redirectScheme")} value={f.forward_scheme} onChange={(v) => set({ forward_scheme: v as RedirectScheme })}
+                  options={[{ value: "auto", label: t("schemeAuto") }, { value: "http", label: "http" }, { value: "https", label: "https" }]} />
+              </Field>
+              <IdField label={t("redirectTarget")} required hint={t("redirectTargetHint")} error={fieldErr(error, "forward_domain")}>
+                {(id) => <Input id={id} className="font-mono" value={f.forward_domain} onChange={(e) => set({ forward_domain: e.target.value })} placeholder="example.com" invalid={!!fieldErr(error, "forward_domain")} />}
+              </IdField>
+              <IdField label={t("redirectCode")} error={fieldErr(error, "http_code")}>
+                {(id) => (
+                  <Select id={id} value={f.http_code} onChange={(e) => set({ http_code: Number(e.target.value) })}>
+                    {CODES.map((c) => <option key={c.code} value={c.code}>{t(c.label)}</option>)}
+                  </Select>
+                )}
+              </IdField>
+              <SwitchRow label={t("preservePath")} description={t("preservePathDesc")} checked={f.preserve_path} onChange={(v) => set({ preserve_path: v })} />
+            </FormSection>
 
-          <FormSection title={t("secTls")}>
-            <IdField label={t("certificate")} error={fieldErr(error, "certificate_id")}>
-              {(id) => (
-                <Select id={id} value={req ? "__new" : f.certificate_id ?? ""} onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === "__new") setEditing((x) => (x ? { ...x, req: newReq(), form: { ...x.form, certificate_id: null } } : x));
-                  else setEditing((x) => (x ? { ...x, req: null, form: { ...x.form, certificate_id: v ? Number(v) : null, ssl_forced: v ? x.form.ssl_forced : false } } : x));
-                }}>
-                  <option value="">{t("certNone")}</option>
-                  {certs.data?.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.domains.slice(0, 2).join(", ")}{c.status === "pending" ? ` (${t("certStatusPending")})` : c.status === "error" ? ` (${t("certError")})` : ""}</option>)}
-                  <option value="__new">{t("newCertOption")}</option>
-                </Select>
+            <FormSection title={t("secTls")}>
+              <IdField label={t("certificate")} error={fieldErr(error, "certificate_id")}>
+                {(id) => (
+                  <Select id={id} value={req ? "__new" : f.certificate_id ?? ""} onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "__new") setEditing((x) => (x ? { ...x, req: newReq(), form: { ...x.form, certificate_id: null } } : x));
+                    else setEditing((x) => (x ? { ...x, req: null, form: { ...x.form, certificate_id: v ? Number(v) : null, ssl_forced: v ? x.form.ssl_forced : false } } : x));
+                  }}>
+                    <option value="">{t("certNone")}</option>
+                    {certs.data?.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.domains.slice(0, 2).join(", ")}{c.status === "pending" ? ` (${t("certStatusPending")})` : c.status === "error" ? ` (${t("certError")})` : ""}</option>)}
+                    <option value="__new">{t("newCertOption")}</option>
+                  </Select>
+                )}
+              </IdField>
+              {req && (
+                <div className="space-y-4 rounded-xl border border-brand/25 bg-brand/[0.04] p-4">
+                  <IdField label={t("acmeEmail")} required error={fieldErr(error, "certificate_request.email")}>
+                    {(id) => <Input id={id} type="email" value={req.email} onChange={(e) => setReq({ email: e.target.value })} invalid={!!fieldErr(error, "certificate_request.email")} />}
+                  </IdField>
+                  <SwitchRow label={t("dnsChallenge")} description={wildcard ? t("dnsChallengeLocked") : t("dnsChallengeDesc")} checked={useDns} disabled={wildcard} onChange={(v) => setReq({ dns: v })} />
+                  {useDns ? (
+                    <DnsFields providers={providers} value={req.dnsc} onChange={(dnsc) => setReq({ dnsc })} fieldError={(f) => fieldErr(error, `certificate_request.${f}`)} />
+                  ) : <p className="text-xs leading-5 text-fg-subtle">{t("httpChallengeHint")}</p>}
+                  {fieldErr(error, "certificate_request") && <p role="alert" className="text-xs text-danger">{fieldErr(error, "certificate_request")}</p>}
+                  <p className="text-xs leading-5 text-fg-subtle">{t("autoRenewNote")}</p>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input type="checkbox" checked={req.agree} onChange={(e) => setReq({ agree: e.target.checked })} className="h-4 w-4 accent-[rgb(var(--brand-solid))]" />{t("agreeTos")}
+                  </label>
+                </div>
               )}
-            </IdField>
-            {req && (
-              <div className="space-y-4 rounded-xl border border-brand/25 bg-brand/[0.04] p-4">
-                <IdField label={t("acmeEmail")} required error={fieldErr(error, "certificate_request.email")}>
-                  {(id) => <Input id={id} type="email" value={req.email} onChange={(e) => setReq({ email: e.target.value })} invalid={!!fieldErr(error, "certificate_request.email")} />}
-                </IdField>
-                <SwitchRow label={t("dnsChallenge")} description={wildcard ? t("dnsChallengeLocked") : t("dnsChallengeDesc")} checked={useDns} disabled={wildcard} onChange={(v) => setReq({ dns: v })} />
-                {useDns ? (
-                  <DnsFields providers={providers} value={req.dnsc} onChange={(dnsc) => setReq({ dnsc })} fieldError={(f) => fieldErr(error, `certificate_request.${f}`)} />
-                ) : <p className="text-xs leading-5 text-fg-subtle">{t("httpChallengeHint")}</p>}
-                {fieldErr(error, "certificate_request") && <p role="alert" className="text-xs text-danger">{fieldErr(error, "certificate_request")}</p>}
-                <p className="text-xs leading-5 text-fg-subtle">{t("autoRenewNote")}</p>
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input type="checkbox" checked={req.agree} onChange={(e) => setReq({ agree: e.target.checked })} className="h-4 w-4 accent-[rgb(var(--brand-solid))]" />{t("agreeTos")}
-                </label>
+              <div className="divide-y divide-line">
+                <SwitchRow label={t("sslForced")} description={t("sslForcedDesc")} checked={f.ssl_forced} disabled={!hasCert} onChange={(v) => set({ ssl_forced: v })} />
+                <SwitchRow label="HTTP/2" description={t("http2Desc")} checked={f.http2} disabled={!hasCert} onChange={(v) => set({ http2: v })} />
               </div>
-            )}
-            <div className="divide-y divide-line">
-              <SwitchRow label={t("sslForced")} description={t("sslForcedDesc")} checked={f.ssl_forced} disabled={!hasCert} onChange={(v) => set({ ssl_forced: v })} />
-              <SwitchRow label="HTTP/2" description={t("http2Desc")} checked={f.http2} disabled={!hasCert} onChange={(v) => set({ http2: v })} />
-            </div>
-          </FormSection>
+            </FormSection>
 
-          <FormSection title={t("secProtection")} description={t("redirectProtectionNote")}>
-            <SwitchRow label={t("blockExploits")} description={t("blockExploitsDesc")} checked={f.block_exploits} onChange={(v) => set({ block_exploits: v })} />
-          </FormSection>
+            <FormSection title={t("secProtection")} description={t("redirectProtectionNote")}>
+              <SwitchRow label={t("blockExploits")} description={t("blockExploitsDesc")} checked={f.block_exploits} onChange={(v) => set({ block_exploits: v })} />
+            </FormSection>
 
-          <FormSection title={t("secAdvanced")}>
-            <IdField label={t("advanced")} hint={isAdmin ? t("advancedHint") : t("advancedAdminOnly")} error={fieldErr(error, "advanced_config")}>
-              {(id) => <Textarea id={id} rows={5} spellCheck={false} readOnly={!isAdmin} className={cn("font-mono text-xs leading-5", !isAdmin && "bg-surface-2 text-fg-muted")} value={f.advanced_config} onChange={(e) => set({ advanced_config: e.target.value })} placeholder={"# add_header X-Robots-Tag noindex;"} invalid={!!fieldErr(error, "advanced_config")} />}
-            </IdField>
-          </FormSection>
+            <FormSection title={t("secAdvanced")}>
+              <IdField label={t("advanced")} hint={isAdmin ? t("advancedHint") : t("advancedAdminOnly")} error={fieldErr(error, "advanced_config")}>
+                {(id) => <Textarea id={id} rows={5} spellCheck={false} readOnly={!isAdmin} className={cn("font-mono text-xs leading-5", !isAdmin && "bg-surface-2 text-fg-muted")} value={f.advanced_config} onChange={(e) => set({ advanced_config: e.target.value })} placeholder={"# add_header X-Robots-Tag noindex;"} invalid={!!fieldErr(error, "advanced_config")} />}
+              </IdField>
+            </FormSection>
 
-          <NotesSection value={f.notes ?? ""} onChange={(v) => set({ notes: v })} error={error} disabled={!can} />
+            <NotesSection value={f.notes ?? ""} onChange={(v) => set({ notes: v })} error={error} disabled={!can} />
 
-          <FormSection title={t("status")}>
-            <SwitchRow label={t("enabled")} description={t("redirectEnabledDesc")} checked={f.enabled} onChange={(v) => set({ enabled: v })} />
-          </FormSection>
+            <FormSection title={t("status")}>
+              <SwitchRow label={t("enabled")} description={t("redirectEnabledDesc")} checked={f.enabled} onChange={(v) => set({ enabled: v })} />
+            </FormSection>
+          </fieldset>
         </>)}
       </Sheet>
 
