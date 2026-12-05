@@ -13,6 +13,7 @@ import { ConfirmDialog, RowMenu, Sheet, SheetCancel, useDirty } from "../compone
 import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useCan } from "../lib/rbac";
+import { redirectTarget } from "../lib/redirects";
 import { useI18n, type Key } from "../i18n";
 import { useDnsProviders } from "../hooks/useDnsProviders";
 import { DnsFields, dnsRequest, newDnsChoice, type DnsChoice, type DnsRequest } from "../components/DnsFields";
@@ -35,12 +36,6 @@ const CODES: { code: number; label: Key }[] = [
 function toForm(h: RedirectionHost): Form {
   const { id: _i, created_at: _c, updated_at: _u, ...rest } = h;
   return { ...blank, ...rest };
-}
-
-/** The redirect as nginx answers it, e.g. "301 → https://example.com/…". */
-function target(h: Pick<RedirectionHost, "forward_scheme" | "forward_domain" | "preserve_path">) {
-  const scheme = h.forward_scheme === "auto" ? "$scheme" : h.forward_scheme;
-  return `${scheme}://${h.forward_domain}${h.preserve_path ? "/…" : ""}`;
 }
 
 export default function RedirectionHosts() {
@@ -139,7 +134,7 @@ export default function RedirectionHosts() {
                         <NoteLine notes={h.notes} />
                       </Td>
                       <Td className="hidden md:table-cell">
-                        <Mono className="inline-flex items-center gap-1.5 text-fg-muted"><Badge>{h.http_code}</Badge><ArrowRight className="h-3 w-3 text-fg-subtle" aria-hidden />{target(h)}</Mono>
+                        <Mono className="inline-flex items-center gap-1.5 text-fg-muted"><Badge>{h.http_code}</Badge><ArrowRight className="h-3 w-3 text-fg-subtle" aria-hidden />{redirectTarget(h)}</Mono>
                       </Td>
                       <Td className="hidden sm:table-cell"><SslBadge cert={h.certificate_id == null ? undefined : certById.get(h.certificate_id)} /></Td>
                       <Td className="hidden lg:table-cell">
@@ -256,7 +251,7 @@ export default function RedirectionHosts() {
 
       <ConfirmDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)} title={t("deleteRedirectTitle")} confirmLabel={t("delete")}
         description={t("confirmDelete")} onConfirm={remove}>
-        {deleting && <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-xs">{deleting.domains.join(", ")} → {target(deleting)}</div>}
+        {deleting && <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-xs">{deleting.domains.join(", ")} → {redirectTarget(deleting)}</div>}
       </ConfirmDialog>
     </>
   );
