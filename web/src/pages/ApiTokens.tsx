@@ -12,6 +12,7 @@ import { Table, THead, Td, Th, Tr } from "../components/ui/table";
 import { useResource } from "../hooks/useResource";
 import { useI18n } from "../i18n";
 import { roleKey, useCan, type Role } from "../lib/rbac";
+import { scrapeConfig } from "../lib/scrapeConfig";
 import { toggleSort } from "../lib/sort";
 import { sortTokens, type TokenSort } from "../lib/tokenSort";
 import { copyText, fmtDateTime, relTime } from "../lib/utils";
@@ -31,23 +32,6 @@ const EXPIRY = [
 
 interface Form { name: string; role: Role; expires_days: number }
 const blank: Form = { name: "", role: "viewer", expires_days: 90 };
-
-function scrapeConfig(token: string): string {
-  const host = typeof window !== "undefined" ? window.location.host : "corvus.example.com:9443";
-  return [
-    "scrape_configs:",
-    "  - job_name: corvus",
-    "    scheme: https",
-    "    metrics_path: /metrics",
-    "    authorization:",
-    "      type: Bearer",
-    `      credentials: ${token}`,
-    "    tls_config:",
-    "      insecure_skip_verify: true  # self-signed console certificate",
-    "    static_configs:",
-    `      - targets: ["${host}"]`,
-  ].join("\n");
-}
 
 function CodeBlock({ text }: { text: string }) {
   const { t } = useI18n();
@@ -137,7 +121,7 @@ export default function ApiTokens() {
       <Card className="mt-4">
         <CardHeader icon={Activity} title={t("tokPromTitle")} description={t("tokPromDesc")} />
         <div className="space-y-3 px-5 pb-5">
-          <CodeBlock text={scrapeConfig("<token>")} />
+          <CodeBlock text={scrapeConfig("<token>", window.location.host)} />
           <p className="text-xs text-fg-subtle">{t("tokPromTls")}</p>
         </div>
       </Card>
@@ -177,7 +161,7 @@ export default function ApiTokens() {
             <Button className="shrink-0" onClick={async () => { if (await copyText(created.token)) toast.success(t("copied")); }}><Copy className="h-3.5 w-3.5" />{t("tokCopy")}</Button>
           </div>
           <div className="text-xs font-medium text-fg-muted">{t("tokPromTitle")}</div>
-          <CodeBlock text={scrapeConfig(created.token)} />
+          <CodeBlock text={scrapeConfig(created.token, window.location.host)} />
         </div>)}
       </Modal>
 
