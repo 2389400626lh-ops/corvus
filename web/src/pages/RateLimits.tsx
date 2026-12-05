@@ -87,7 +87,7 @@ export default function RateLimits() {
                     <Td className="hidden md:table-cell">{r.dry_run ? <Badge tone="info" icon={Eye}>{t("dryRunBadge")}</Badge> : <Badge tone="neutral">{t("enforcing", { code: r.status_code })}</Badge>}</Td>
                     <Td className="num hidden sm:table-cell">{r.hosts ?? "–"}</Td>
                     <Td><Switch checked={r.enabled} onCheckedChange={(v) => toggle(r, v)} label={`${r.name} ${t("enabled")}`} disabled={row.busy || !can} /></Td>
-                    <Td className="text-right"><RowMenu items={[
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: r.name })} items={[
                       { label: t("edit"), icon: Pencil, onSelect: () => open(r) },
                       { label: t("delete"), icon: Trash2, danger: true, separatorBefore: true, onSelect: () => setDeleting(r) },
                     ]} /></Td>

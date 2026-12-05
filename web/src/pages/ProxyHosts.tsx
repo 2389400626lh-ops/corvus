@@ -292,7 +292,7 @@ export default function ProxyHosts() {
                         </div>
                       </Td>
                       <Td className="text-right">
-                        <RowMenu items={[
+                        <RowMenu label={t("actionsFor", { name: h.domains[0] })} items={[
                           { label: t("edit"), icon: Pencil, onSelect: () => open(h) },
                           { label: t("copyDomain"), icon: Copy, onSelect: async () => { if (await copyText(h.domains[0])) toast.success(t("copied")); else toast.error(t("copyFailed")); } },
                           ...(can && uaSt?.active && uaSt.mode === "auto" ? [{ label: t("uaDeactivate"), icon: ShieldOff, onSelect: () => deactivate(h.id) }] : []),

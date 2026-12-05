@@ -308,7 +308,7 @@ function RulesTab({ list, lists, hosts, geo, onEdit, onEvents }: {
                       {r.last_hit_at && <div className="text-2xs text-fg-subtle" title={fmtDateTime(r.last_hit_at, lang)}>{relTime(r.last_hit_at, lang)}</div>}
                     </Td>
                     <Td><Switch checked={r.enabled} onCheckedChange={(v) => toggle(r, v)} label={`${r.name} ${t("enabled")}`} disabled={row.busy || !can} /></Td>
-                    <Td className="text-right"><RowMenu items={[
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: r.name })} items={[
                       { label: t("edit"), icon: Pencil, onSelect: () => onEdit(r) },
                       { label: t("viewEvents"), icon: Activity, onSelect: () => onEvents(r.id) },
                       { label: t("moveUp"), icon: ArrowUp, separatorBefore: true, disabled: !canReorder || i === 0, onSelect: () => move(r.id, i - 1, true) },

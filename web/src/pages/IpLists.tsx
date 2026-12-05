@@ -165,7 +165,7 @@ export default function IpLists() {
                       <Td className="num text-right">{fmtNum(countOf(r))}{r.data_missing && <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-warn" aria-label={t("listDataMissing")} />}</Td>
                       <Td className="hidden sm:table-cell">{r.rules ? <Link to="/security-rules" className="text-sm text-brand hover:underline">{t("rulesN", { n: r.rules })}</Link> : <span className="text-xs text-fg-subtle">{t("notUsed")}</span>}</Td>
                       <Td className="hidden text-fg-muted md:table-cell" title={upd ? fmtDateTime(upd, lang) : undefined}>{upd ? relTime(upd, lang) : r.source_url ? <span className="text-xs text-fg-subtle">{t("listNotFetched")}</span> : "–"}</Td>
-                      <Td className="text-right"><RowMenu items={[
+                      <Td className="text-right"><RowMenu label={t("actionsFor", { name: r.name })} items={[
                         { label: t("edit"), icon: Pencil, onSelect: () => open(r) },
                         { label: t("listRefreshNow"), icon: RefreshCw, hidden: !r.source_url, disabled: refreshing === r.id, onSelect: () => refreshNow(r) },
                         { label: t("delete"), icon: Trash2, danger: true, separatorBefore: true, onSelect: () => setDeleting(r) },

@@ -119,7 +119,7 @@ export default function Users() {
                       <Td className="hidden sm:table-cell">{u.mfa_enabled ? <Badge tone="ok" dot>{t("on")}</Badge> : <span className="text-xs text-fg-subtle">{t("off")}</span>}</Td>
                       <Td>{u.disabled ? <Badge tone="warn" dot>{t("userInactive")}</Badge> : <Badge tone="ok" dot>{t("userActive")}</Badge>}</Td>
                       <Td className="hidden text-fg-muted lg:table-cell">{u.last_login_at ? (<time dateTime={u.last_login_at} title={fmtDateTime(u.last_login_at, lang)}>{relTime(u.last_login_at, lang)}</time>) : "–"}</Td>
-                      <Td className="text-right"><RowMenu items={[
+                      <Td className="text-right"><RowMenu label={t("actionsFor", { name: u.name || u.email })} items={[
                         { label: t("edit"), icon: Pencil, onSelect: () => open(u) },
                         self
                           ? { label: t("changePassword"), icon: KeyRound, onSelect: () => navigate("/account") }

@@ -188,7 +188,7 @@ function Channels({ res }: { res: ReturnType<typeof useResource<AlertChannel[]>>
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-2"><m.icon className={cn("h-5 w-5", m.color)} aria-hidden /></span>
                         <div className="min-w-0"><div className="truncate text-sm font-semibold">{c.name}</div><div className="text-xs text-fg-subtle">{m.label}</div></div>
                       </div>
-                      <RowMenu items={[
+                      <RowMenu label={t("actionsFor", { name: c.name })} items={[
                         { label: t("edit"), icon: Pencil, onSelect: () => open(c) },
                         { label: t("testSend"), icon: FlaskConical, onSelect: () => test(c) },
                         { label: t("delete"), icon: Trash2, danger: true, separatorBefore: true, onSelect: () => setDeleting(c) },

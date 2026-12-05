@@ -118,7 +118,7 @@ export default function SigninUsers() {
                     </Td>
                     <Td className="hidden text-fg-muted lg:table-cell">{u.last_login_at ? <time dateTime={u.last_login_at} title={fmtDateTime(u.last_login_at, lang)}>{relTime(u.last_login_at, lang)}</time> : "–"}</Td>
                     <Td>{u.enabled ? <Badge tone="ok" dot>{t("enabled")}</Badge> : <Badge tone="warn" dot>{t("disabled")}</Badge>}</Td>
-                    <Td className="text-right"><RowMenu items={[
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: u.username })} items={[
                       { label: t("edit"), icon: Pencil, onSelect: () => openUser(u) },
                       { label: t("siEndSessions"), icon: LogOut, onSelect: () => setEnding(u) },
                       { label: t("siResetTwoStep"), icon: ShieldOff, hidden: !u.totp_enrolled, onSelect: () => setResetting(u) },
@@ -149,7 +149,7 @@ export default function SigninUsers() {
                       {g.user_ids.length > 0 && <div className="truncate text-xs text-fg-subtle">{g.user_ids.slice(0, 5).map((id) => userName.get(id) ?? `#${id}`).join(", ")}{g.user_ids.length > 5 ? " …" : ""}</div>}
                     </Td>
                     <Td className="hidden text-fg-muted sm:table-cell">{g.hosts === 0 ? "–" : g.hosts === 1 ? t("siHostOne") : t("siHostsN", { n: g.hosts })}</Td>
-                    <Td className="text-right"><RowMenu items={[
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: g.name })} items={[
                       { label: t("edit"), icon: Pencil, onSelect: () => openGroup(g) },
                       { label: t("siDeleteGroup"), icon: Trash2, danger: true, separatorBefore: true, disabled: g.hosts > 0, onSelect: () => setDeletingGroup(g) },
                     ]} /></Td>

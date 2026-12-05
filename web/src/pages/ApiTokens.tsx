@@ -123,7 +123,7 @@ export default function ApiTokens() {
                     <Td className="hidden text-fg-muted lg:table-cell">{x.created_by_email || "–"}<div className="text-xs text-fg-subtle">{fmtDateTime(x.created_at, lang)}</div></Td>
                     <Td className="hidden text-fg-muted md:table-cell">{x.last_used_at ? (<time dateTime={x.last_used_at} title={fmtDateTime(x.last_used_at, lang)}>{relTime(x.last_used_at, lang)}</time>) : (<span className="text-xs text-fg-subtle">{t("tokNeverUsed")}</span>)}</Td>
                     <Td>{expired(x) ? <Badge tone="danger" dot>{t("tokExpired")}</Badge> : x.expires_at ? <span className="text-fg-muted" title={fmtDateTime(x.expires_at, lang)}>{fmtDateTime(x.expires_at, lang)}</span> : <span className="text-xs text-fg-subtle">{t("tokNoExpiry")}</span>}</Td>
-                    <Td className="text-right"><RowMenu items={[{ label: t("tokDelete"), icon: Trash2, danger: true, onSelect: () => setDeleting(x) }]} /></Td>
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: x.name })} items={[{ label: t("tokDelete"), icon: Trash2, danger: true, onSelect: () => setDeleting(x) }]} /></Td>
                   </Tr>
                 ))}
               </tbody>

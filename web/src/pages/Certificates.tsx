@@ -146,7 +146,7 @@ export default function Certificates() {
                         <div className={cn("text-xs num", soon ? (d! <= 7 ? "text-danger" : "text-warn") : "text-fg-subtle")}>{d! < 0 ? t("expired") : t("daysLeft", { n: d! })}</div></> : <span className="text-fg-subtle">–</span>}
                     </Td>
                     <Td className="hidden lg:table-cell">{c.kind === "acme" ? (c.auto_renew ? <Badge tone="ok" icon={Check}>{t("on")}</Badge> : <Badge>{t("off")}</Badge>) : <span className="text-fg-subtle">–</span>}</Td>
-                    <Td className="text-right"><RowMenu items={[
+                    <Td className="text-right"><RowMenu label={t("actionsFor", { name: c.name })} items={[
                       { label: t("renewNow"), icon: RefreshCw, hidden: c.kind !== "acme", disabled: st === "pending", onSelect: () => renew(c) },
                       { label: t("replaceCertAction"), icon: Upload, hidden: c.kind !== "custom", onSelect: () => { up.setError(null); setUpload({ id: c.id, name: c.name, certificate: "", private_key: "" }); } },
                       { label: t("delete"), icon: Trash2, danger: true, separatorBefore: c.kind === "acme" || c.kind === "custom", onSelect: () => setDeleting(c) },
