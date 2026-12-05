@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Cable, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Cable, Eye, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, type Certificate, type NetworkSettings, type Stream } from "../api";
 import { ppTrustedError } from "../components/ErrorHint";
 import { NoteLine, NotesSection, notesMatch } from "../components/NotesField";
@@ -34,6 +34,7 @@ const protoLabel = (s: Pick<Stream, "tcp_forwarding" | "udp_forwarding">) => [s.
 export default function Streams() {
   const { t, lang } = useI18n();
   const { can } = useCan();
+  const ro = !can;
   const streams = useResource<Stream[]>("/api/streams", { poll: 15000 });
   const certs = useResource<Certificate[]>("/api/certificates");
 
@@ -68,7 +69,7 @@ export default function Streams() {
   const ppErr = ppErrIn ?? fieldErr(error, "proxy_protocol_out");
 
   const save = async () => {
-    if (!editing) return;
+    if (!editing || ro) return;
     const { id, form } = editing;
     const r = await run(() => (id ? api.put(`/api/streams/${id}`, form) : api.post("/api/streams", form)), { success: t("savedDeployed") });
     if (r !== undefined) { setEditing(null); streams.reload(); window.dispatchEvent(new Event("corvus:refresh")); }
@@ -111,7 +112,7 @@ export default function Streams() {
                   return (
                     <Tr key={s.id}>
                       <Td>
-                        <div className="flex items-center gap-2"><Mono className="font-medium text-fg">{s.incoming_port}</Mono><Badge>{protoLabel(s)}</Badge></div>
+                        <div className="flex items-center gap-2"><button type="button" onClick={() => open(s)} className="text-left hover:text-brand"><Mono className="font-medium text-fg hover:text-brand">{s.incoming_port}</Mono></button><Badge>{protoLabel(s)}</Badge></div>
                         <div className="mt-0.5 text-xs text-fg-subtle"><time dateTime={s.updated_at} title={fmtDateTime(s.updated_at, lang)}>{relTime(s.updated_at, lang)}</time></div>
                         <NoteLine notes={s.notes} />
                       </Td>
@@ -142,66 +143,69 @@ export default function Streams() {
       </Card>
 
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)} onSubmit={save} dirty={dirty} error={error} width="max-w-[34rem]"
-        title={editing?.id ? t("editStream") : t("addStream")} description={t("streamSheetDesc")}
-        footer={<><SheetCancel /><Button type="submit" variant="primary" loading={busy} disabled={incomplete || !can}>{t("saveAndDeploy")}</Button></>}>
+        title={ro ? t("viewStream") : editing?.id ? t("editStream") : t("addStream")} description={t("streamSheetDesc")}
+        footer={ro ? <Button onClick={() => setEditing(null)}>{t("close")}</Button> : <><SheetCancel /><Button type="submit" variant="primary" loading={busy} disabled={incomplete || !can}>{t("saveAndDeploy")}</Button></>}>
         {f && (<>
+          {ro && <div className="px-6 pt-5"><Callout tone="neutral" icon={Eye}>{t("readOnlyNotice")}</Callout></div>}
           {error && <div className="px-6 pt-5"><ErrorBox error={error} /></div>}
-          <FormSection title={t("secStreamSource")}>
-            <IdField label={t("incomingPort")} required hint={t("incomingPortHint")} error={fieldErr(error, "incoming_port")}>
-              {(id) => <NumberInput id={id} min={1} max={65535} value={f.incoming_port} onChange={(v) => set({ incoming_port: v })} placeholder="5432" />}
-            </IdField>
-            <Field label={t("streamProtocol")} hint={t("streamProtocolHint")} error={fieldErr(error, "tcp_forwarding")}>
-              <Segmented label={t("streamProtocol")} value={protoOf(f)} onChange={setProto}
-                options={[{ value: "tcp", label: "TCP" }, { value: "udp", label: "UDP" }, { value: "both", label: "TCP + UDP" }]} />
-            </Field>
-          </FormSection>
-
-          <FormSection title={t("secStreamForward")}>
-            <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-              <IdField label={t("forwardHost")} required error={fieldErr(error, "forward_host")}>
-                {(id) => <Input id={id} className="font-mono" value={f.forward_host} onChange={(e) => set({ forward_host: e.target.value })} placeholder="db" invalid={!!fieldErr(error, "forward_host")} />}
+          <fieldset disabled={ro} className="min-w-0">
+            <FormSection title={t("secStreamSource")}>
+              <IdField label={t("incomingPort")} required hint={t("incomingPortHint")} error={fieldErr(error, "incoming_port")}>
+                {(id) => <NumberInput id={id} min={1} max={65535} value={f.incoming_port} onChange={(v) => set({ incoming_port: v })} placeholder="5432" />}
               </IdField>
-              <IdField label={t("forwardPort")} required error={fieldErr(error, "forward_port")}>
-                {(id) => <NumberInput id={id} min={1} max={65535} value={f.forward_port} onChange={(v) => set({ forward_port: v })} placeholder="5432" />}
-              </IdField>
-            </div>
-          </FormSection>
-
-          <FormSection title={t("secTls")}>
-            <IdField label={t("certificate")} hint={pending ? t("streamTlsPending") : t("streamTlsHint")} error={fieldErr(error, "certificate_id")}>
-              {(id) => (
-                <Select id={id} value={f.certificate_id ?? ""} disabled={!f.tcp_forwarding} onChange={(e) => set({ certificate_id: e.target.value ? Number(e.target.value) : null })}>
-                  <option value="">{t("certNone")}</option>
-                  {certs.data?.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.domains.slice(0, 2).join(", ")}{c.status === "pending" ? ` (${t("certStatusPending")})` : c.status === "error" ? ` (${t("certError")})` : ""}</option>)}
-                </Select>
-              )}
-            </IdField>
-          </FormSection>
-
-          {f.tcp_forwarding && (
-            <FormSection title={t("secStreamPP")} description={f.udp_forwarding ? t("streamPPBoth") : undefined}>
-              <div className="divide-y divide-line">
-                <SwitchRow label={t("streamPPIn")} description={t("streamPPInDesc")} checked={!!f.proxy_protocol_in} onChange={(v) => set({ proxy_protocol_in: v })} />
-                <SwitchRow label={t("streamPPOut")} description={t("streamPPOutDesc")} checked={!!f.proxy_protocol_out} onChange={(v) => set({ proxy_protocol_out: v })} />
-              </div>
-              {ppErr ? (
-                <p role="alert" className="text-xs text-danger">{ppErr}{ppErrIn && <> <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="whitespace-nowrap underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link></>}</p>
-              ) : f.proxy_protocol_in && noTrusted ? (
-                <Callout tone="warn" icon={AlertTriangle}>
-                  {t("streamPPNoTrusted")}{" "}
-                  <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="whitespace-nowrap text-brand underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link>
-                </Callout>
-              ) : f.proxy_protocol_in && (
-                <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="inline-block text-xs text-brand underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link>
-              )}
+              <Field label={t("streamProtocol")} hint={t("streamProtocolHint")} error={fieldErr(error, "tcp_forwarding")}>
+                <Segmented label={t("streamProtocol")} value={protoOf(f)} onChange={setProto}
+                  options={[{ value: "tcp", label: "TCP" }, { value: "udp", label: "UDP" }, { value: "both", label: "TCP + UDP" }]} />
+              </Field>
             </FormSection>
-          )}
 
-          <NotesSection value={f.notes ?? ""} onChange={(v) => set({ notes: v })} error={error} disabled={!can} />
+            <FormSection title={t("secStreamForward")}>
+              <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+                <IdField label={t("forwardHost")} required error={fieldErr(error, "forward_host")}>
+                  {(id) => <Input id={id} className="font-mono" value={f.forward_host} onChange={(e) => set({ forward_host: e.target.value })} placeholder="db" invalid={!!fieldErr(error, "forward_host")} />}
+                </IdField>
+                <IdField label={t("forwardPort")} required error={fieldErr(error, "forward_port")}>
+                  {(id) => <NumberInput id={id} min={1} max={65535} value={f.forward_port} onChange={(v) => set({ forward_port: v })} placeholder="5432" />}
+                </IdField>
+              </div>
+            </FormSection>
 
-          <FormSection title={t("status")}>
-            <SwitchRow label={t("enabled")} description={t("streamEnabledDesc")} checked={f.enabled} onChange={(v) => set({ enabled: v })} />
-          </FormSection>
+            <FormSection title={t("secTls")}>
+              <IdField label={t("certificate")} hint={pending ? t("streamTlsPending") : t("streamTlsHint")} error={fieldErr(error, "certificate_id")}>
+                {(id) => (
+                  <Select id={id} value={f.certificate_id ?? ""} disabled={!f.tcp_forwarding} onChange={(e) => set({ certificate_id: e.target.value ? Number(e.target.value) : null })}>
+                    <option value="">{t("certNone")}</option>
+                    {certs.data?.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.domains.slice(0, 2).join(", ")}{c.status === "pending" ? ` (${t("certStatusPending")})` : c.status === "error" ? ` (${t("certError")})` : ""}</option>)}
+                  </Select>
+                )}
+              </IdField>
+            </FormSection>
+
+            {f.tcp_forwarding && (
+              <FormSection title={t("secStreamPP")} description={f.udp_forwarding ? t("streamPPBoth") : undefined}>
+                <div className="divide-y divide-line">
+                  <SwitchRow label={t("streamPPIn")} description={t("streamPPInDesc")} checked={!!f.proxy_protocol_in} onChange={(v) => set({ proxy_protocol_in: v })} />
+                  <SwitchRow label={t("streamPPOut")} description={t("streamPPOutDesc")} checked={!!f.proxy_protocol_out} onChange={(v) => set({ proxy_protocol_out: v })} />
+                </div>
+                {ppErr ? (
+                  <p role="alert" className="text-xs text-danger">{ppErr}{ppErrIn && <> <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="whitespace-nowrap underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link></>}</p>
+                ) : f.proxy_protocol_in && noTrusted ? (
+                  <Callout tone="warn" icon={AlertTriangle}>
+                    {t("streamPPNoTrusted")}{" "}
+                    <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="whitespace-nowrap text-brand underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link>
+                  </Callout>
+                ) : f.proxy_protocol_in && (
+                  <Link to="/network#proxy-protocol" target="_blank" rel="noopener" className="inline-block text-xs text-brand underline underline-offset-2">{t("streamPPOpenNetwork")} →</Link>
+                )}
+              </FormSection>
+            )}
+
+            <NotesSection value={f.notes ?? ""} onChange={(v) => set({ notes: v })} error={error} disabled={!can} />
+
+            <FormSection title={t("status")}>
+              <SwitchRow label={t("enabled")} description={t("streamEnabledDesc")} checked={f.enabled} onChange={(v) => set({ enabled: v })} />
+            </FormSection>
+          </fieldset>
         </>)}
       </Sheet>
 
