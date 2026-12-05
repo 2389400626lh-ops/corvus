@@ -349,6 +349,25 @@ For DNS-01, `dns_credential_id` picks a saved DNS credential instead; new `dns_c
 as a DNS credential (named `dns_credential_name`, or automatically) and the certificate references it.
 The same fields work for `POST /api/certificates/acme`.
 
+**Deployment fields** (`/api/deployments`): `GET /api/deployments` accepts query parameters `limit`
+(default `50`; missing, non-numeric, or outside `1–200` falls back to `50`) and `offset` (default `0`;
+negative values become `0`), returning newest first `{ "versions": [ … ], "dirty", "total", "limit",
+"offset" }`, where `dirty` is true when stored settings have undeployed changes or nothing has been deployed
+yet, and `total` is the total number of versions. Each version object has `id`, `created_at`, `created_by`
+(user ID or `null`), `email` (user email, empty if none), `status` (`pending`, `active`, `superseded`, or
+`failed`), `message`, `test_output`, `rollback_of` (target version ID or `null`), `dir`, `config_rev`,
+and `automatic` (true when created automatically, such as a fallback or safe mode). `POST /api/deployments`
+accepts an optional `{ "message" }` body (empty becomes `"manual deployment"`) and returns `201` with the
+new version, or `422` (`config_rejected` or `reload_rejected`, see the error shapes above).
+`POST /api/deployments/{id}/rollback` takes no body, creates a new version (`201`) with `message`
+`"rollback to #{id}"` and `rollback_of` `{id}`, or returns `404` (`not_found`) for an unknown ID, `422`
+(`config_rejected`) when the configuration test fails, or `409` (`conflict`, with reason in `message`)
+if the version was never deployed, its files were pruned, or the reload was rejected.
+`GET /api/deployments/{id}/files` (audited as `deploy.files_viewed`) returns `{ "version", "names",
+"files" }` with `names` sorted (`files` omits files of 256 KB or more and replaces `.htpasswd` content
+with a placeholder comment); a version without files returns `{ "files": {} }`, and an invalid version
+directory returns `409` (`invalid_version_dir`).
+
 ### Protection
 
 | Method | Path | Role | Description |
