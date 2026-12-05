@@ -110,7 +110,7 @@ export const ko = {
   hostEnabledDesc: "끄면 설정은 보존되지만 게이트웨이에서 제외됩니다.",
   // rooms
   roomsDesc: "순간적으로 트래픽이 몰릴 때 정원만큼만 입장시키고 나머지는 순서대로 대기시킵니다.",
-  addRoom: "접속 대기열 추가", editRoom: "접속 대기열 편집", roomSheetDesc: "정원과 입장 속도, 만료 시간을 설정합니다.", noRoomsDescLong: "접속 대기열을 만든 뒤 프록시 호스트에 연결하면 이벤트·세일 트래픽을 안전하게 받을 수 있습니다.",
+  addRoom: "접속 대기열 추가", editRoom: "접속 대기열 편집", viewRoom: "접속 대기열 보기", roomSheetDesc: "정원과 입장 속도, 만료 시간을 설정합니다.", noRoomsDescLong: "접속 대기열을 만든 뒤 프록시 호스트에 연결하면 이벤트·세일 트래픽을 안전하게 받을 수 있습니다.",
   roomActive: "운영 중", roomReleasedBadge: "긴급 해제됨", roomEnabled: "접속 대기열을 다시 켰습니다", roomReleased: "접속 대기열을 해제했습니다. 모든 요청이 대기 없이 통과합니다",
   noAttachedHosts: "연결된 호스트 없음", secBasic: "기본", roomName: "이름", roomNameHint: "영문 소문자·숫자·하이픈. 만든 뒤에는 바꿀 수 없습니다.",
   roomNameImmutable: "이름은 만든 뒤 바꿀 수 없습니다.", roomDisabledNote: "끄면 대기 없이 모두 통과합니다 (긴급 해제).",

@@ -112,7 +112,7 @@ export const en: Record<keyof typeof ko, string> = {
   hostEnabledDesc: "When off, the configuration is kept but excluded from the gateway.",
   // rooms
   roomsDesc: "During sudden surges, admit only up to your capacity and queue the rest in order.",
-  addRoom: "Add access queue", editRoom: "Edit access queue", roomSheetDesc: "Set capacity, admission rate and expiry times.", noRoomsDescLong: "Create an access queue and attach it to a proxy host to handle events and flash sales safely.",
+  addRoom: "Add access queue", editRoom: "Edit access queue", viewRoom: "View access queue", roomSheetDesc: "Set capacity, admission rate and expiry times.", noRoomsDescLong: "Create an access queue and attach it to a proxy host to handle events and flash sales safely.",
   roomActive: "Active", roomReleasedBadge: "Released", roomEnabled: "Access queue turned back on", roomReleased: "Access queue released. All requests now pass without waiting",
   noAttachedHosts: "No hosts attached", secBasic: "Basics", roomName: "Name", roomNameHint: "Lowercase letters, digits and hyphens. Cannot be changed after creation.",
   roomNameImmutable: "The name cannot be changed after creation.", roomDisabledNote: "When off, everyone passes without waiting (emergency release).",
