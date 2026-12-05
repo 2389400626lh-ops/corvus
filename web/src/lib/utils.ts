@@ -7,6 +7,7 @@ import { relTime as relTimeIn, fmtDateTime as fmtDateTimeIn } from "./time";
 export { toMs, fmtBytes, fmtMs, fmtUptime } from "./units";
 export { daysUntil, fmtClock } from "./time";
 export { copyText } from "./clipboard";
+export { genPassword } from "./password";
 
 export const cn = (...v: ClassValue[]) => twMerge(clsx(v));
 
@@ -35,12 +36,4 @@ export function download(name: string, content: string | Blob, type = "text/plai
   const a = document.createElement("a");
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** A random password from characters that are easy to tell apart. */
-export function genPassword(len = 20): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_";
-  const buf = new Uint32Array(len);
-  crypto.getRandomValues(buf);
-  return Array.from(buf, (n) => chars[n % chars.length]).join("");
 }
