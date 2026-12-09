@@ -18,7 +18,7 @@ monitoring servers, known bad networks.
 To see whether an address is in a saved list, open the list and use **Check an IP address**. The
 lists page sorts by name, number of entries or last update when you click a column header.
 
-Use them in a rule with the condition **IP in list**.
+Use them in a rule by choosing **IP address** with **is in** (or **is not in**), then picking the list from **Add IP list**.
 
 ## User-Agent lists
 

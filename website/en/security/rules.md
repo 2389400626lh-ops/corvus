@@ -26,16 +26,16 @@ All conditions in a group must match (**and**); any one group may match (**or**)
 
 | Field | Example |
 |---|---|
-| IP | `203.0.113.0/24`, or an [IP list](ip-lists.md) (lists from a URL may hold [millions of entries](ip-lists.md#large-blocklists)) |
+| IP address | `203.0.113.0/24`, or an [IP list](ip-lists.md) (lists from a URL may hold [millions of entries](ip-lists.md#large-blocklists)) |
 | Country | `CN`, `RU` (uses the [country database](#country-database)) |
-| Host, path, query | path *starts with* `/admin` |
+| Host, Path, Query string | Path *starts with* `/admin` |
 | Method | `POST` |
-| Header, Referer, User-Agent | User-Agent *contains* `curl` |
+| Request header, Referer, User-Agent | User-Agent *contains* `curl` |
 | User-Agent list | a [User-Agent list](ip-lists.md#user-agent-lists) such as bad bots |
 | Request body | body *contains* a string (needs body inspection on the host) |
 
 Text conditions support *equals*, *contains*, *starts with*, *ends with* and regular expressions,
-optionally ignoring case. Regular expressions use RE2 syntax (no backreferences or lookaround) and
+with an **Ignore case** option. Regular expressions use RE2 syntax (no backreferences or lookaround) and
 may contain Unicode, such as `[가-힣]` or `\p{Han}`. A pattern with non-ASCII text, `\p` or `\P`
 classes, or `\x` or octal escapes can't be checked against a value that isn't valid UTF-8, so for
 that request a Block or Challenge rule acts as if the condition held, and an Allow or Log rule as
@@ -58,11 +58,11 @@ if it didn't.
 
 ??? example "Admin area only from the office"
     1. Create an [IP list](ip-lists.md) *Office* with your office ranges.
-    2. Rule *Allow office*: IP **in** list *Office* → **Allow**.
-    3. Below it, rule *Block admin*: path **starts with** `/admin` → **Block**.
+    2. Rule *Allow office*: IP address **is in** *Office* (picked from **Add IP list**) → **Allow**.
+    3. Below it, rule *Block admin*: Path **starts with** `/admin` → **Block**.
 
 ??? example "Block a country"
-    Country **in** `XX` → **Block** (status `403`). Start with **Log** for a day and look at
+    Country **is in** `XX` → **Block** (status `403`). Start with **Log** for a day and look at
     *Rule events* to see who would be blocked.
 
 ??? example "Slow down bots on the login page"
@@ -70,7 +70,7 @@ if it didn't.
     bots don't.
 
 ??? example "Let monitoring through"
-    IP **in** `198.51.100.10` → **Allow**, at the top, so health checks are never challenged or
+    IP address **is in** `198.51.100.10` → **Allow**, at the top, so health checks are never challenged or
     rate-limited.
 
 ??? example "Only my home network or VPN"
