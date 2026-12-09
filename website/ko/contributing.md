@@ -185,7 +185,8 @@ CI는 빌드한 사이트의 접근성도 검사합니다(모든 페이지에 ax
 |---|---|
 | `ko.ts`, `*.i18n.ts`, `security.ts`, `users.ts`, `alerts.ts` | 한국어 원문. 키를 정의합니다 |
 | `en.ts`, `en/*.ts`, `security.en.ts`, `users.en.ts`, `alerts.en.ts` | 영어. 모든 키가 있어야 합니다(타입 검사가 확인) |
-| `<언어>.ts`, `<언어>/*.ts` | 그 밖의 언어(`zh`, `ja`, `ru`, `fr`, `de`, `es`). 빠진 키는 영어로 표시됩니다 |
+| `<언어>.ts` | 그 밖의 언어(`zh`, `ja`, `ru`, `fr`, `de`, `es`). 빠진 키는 영어로 표시됩니다 |
+| `<언어>/*.ts` | 그 밖의 언어의 기능별 모듈. `en/`에 있는 모든 모듈은 각 언어 폴더에 파일을 두고 `<언어>.ts`에서 가져와 전개해야 하며(`web/tests/localeModules.test.mjs`가 검사, `KNOWN_GAPS`에 임시로 적힌 파일은 예외), 존재하는 파일은 해당 모듈의 모든 키를 가져야 합니다(타입 검사가 확인) |
 
 기능마다 모듈이 따로 있습니다. 예를 들어 메모 기능의 한국어 문구는 `notes.i18n.ts`, 영어는
 `en/notes.ts`, 독일어는 `de/notes.ts`에 있습니다. 공통으로 쓰는 큰 사전은 `ko.ts` / `en.ts` /
@@ -228,9 +229,11 @@ CI는 빌드한 사이트의 접근성도 검사합니다(모든 페이지에 ax
 2. `web/src/i18n.tsx`: `LANGS`에 `xx`, `LANG_NAMES`에 그 언어로 쓴 이름, `LOCALE_TAG`에 BCP 47
    태그, `loaders`에 로더. 언어를 키로 쓰는 표 가운데 새 언어가 빠진 곳은
    `npm --prefix web run build`가 알려 줍니다.
-3. 위의 게이트웨이 페이지(`gateway/html/*.html`)와 `control/internal/compiler/staticpage.go`의
+3. `web/tests/localeModules.test.mjs`: `LANGS`에 `xx`를 추가해 `npm --prefix web test`가 새
+   언어의 모듈 파일 존재 여부와 `xx.ts`의 import·전개를 검사하도록 합니다.
+4. 위의 게이트웨이 페이지(`gateway/html/*.html`)와 `control/internal/compiler/staticpage.go`의
    `pageTexts`
-4. README(모든 언어판)와 문서에서 "8개 언어"라고 적은 곳
+5. README(모든 언어판)와 문서에서 "8개 언어"라고 적은 곳
 
 ### 문서
 
