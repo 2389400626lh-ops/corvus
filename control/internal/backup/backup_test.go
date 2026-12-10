@@ -242,6 +242,29 @@ func TestStageRejects(t *testing.T) {
 		"bad format":      build(t, ok, &Manifest{Format: 99, Files: manifestFor(ok).Files}),
 		"duplicate entry": build(t, append(ok, ok[0]), manifestFor(ok)),
 		"not gzip":        []byte("PK\x03\x04 this is a zip"),
+		// #773: an archive of the ./data folder made by hand (tar czf backup.tar.gz data)
+		"data folder": build(t, []entry{{name: "data/", typ: tar.TypeDir}, {name: "data/corvus.db", body: "DB"},
+			{name: "data/secrets/", typ: tar.TypeDir}, {name: "data/secrets/data_key", body: "KEY"}}, nil),
+		"data files": build(t, []entry{{name: "data/corvus.db", body: "DB"}, {name: "data/secrets/data_key", body: "KEY"}}, nil),
+		// an archive of the contents of ./data (cd data && tar czf backup.tar.gz .), nginx/ first
+		"data contents": build(t, []entry{{name: "./", typ: tar.TypeDir}, {name: "./nginx/", typ: tar.TypeDir},
+			{name: "./corvus.db", body: "DB"}}, nil),
+		"state dir as file": build(t, append(ok, entry{name: "secrets", body: "x"}), manifestFor(ok)),
+	}
+	// #773: files that are not a Corvus backup get one sentence that says which file to
+	// choose; the tampering checks keep their own message.
+	notABackup := "invalid backup: " + NotABackup
+	want := map[string]string{
+		"not gzip":          notABackup,
+		"unknown top":       notABackup,
+		"no manifest":       notABackup,
+		"data folder":       notABackup,
+		"data files":        notABackup,
+		"unknown entry":     notABackup,
+		"data contents":     notABackup,
+		"state dir as file": `invalid backup: unexpected entry "secrets"`,
+		"traversal":         `invalid backup: unsafe path "secrets/../../evil"`,
+		"symlink":           `invalid backup: entry "certs/link" is not a regular file or directory (links are not allowed)`,
 	}
 	for name, archive := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -249,6 +272,11 @@ func TestStageRejects(t *testing.T) {
 			_, err := Stage(bytes.NewReader(archive), d, 1<<20)
 			if !errors.Is(err, ErrInvalid) {
 				t.Fatalf("want ErrInvalid, got %v", err)
+			}
+			if w, ok := want[name]; ok && err.Error() != w {
+				t.Errorf("message %q, want %q", err, w)
+			} else if !ok && strings.Contains(err.Error(), NotABackup) {
+				t.Errorf("tampering reported as not a backup: %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(d, UploadDir)); err == nil {
 				t.Fatal("rejected archive must not be staged")

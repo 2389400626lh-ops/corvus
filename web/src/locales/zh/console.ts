@@ -24,6 +24,7 @@ export const consoleStrings: Record<ConsoleKey, string> = {
   errBadPasswordOrCode: "密码或验证码不正确。请检查两者后重试。",
   errInvalidSetupToken: "设置令牌无效。请在 corvus 容器日志中查看当前令牌 (docker compose logs corvus) 后重试。",
   errAdminExists: "管理员已存在。请重新加载页面并登录。",
+  errNotABackup: "这不是从 Corvus 下载的备份。请选择通过“下载备份”保存的 corvus-backup-<版本>-<时间>.tar.gz 文件，或手动恢复 ./data 的副本。",
   orderSaving: "正在保存顺序…",
   ppCardTitle: "PROXY protocol",
   ppCardDesc: "用于通过 PROXY protocol 头传递客户端 IP 的隧道和负载均衡器。受信任来源同时适用于下方的 HTTP/HTTPS 端口和接受 PROXY protocol 的流转发。",

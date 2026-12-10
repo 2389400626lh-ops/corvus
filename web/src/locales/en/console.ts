@@ -24,6 +24,7 @@ export const consoleStrings: Record<ConsoleKey, string> = {
   errBadPasswordOrCode: "The password or verification code is incorrect. Check both and try again.",
   errInvalidSetupToken: "The setup token is invalid. Find the current token in the corvus container logs (docker compose logs corvus) and try again.",
   errAdminExists: "An administrator already exists. Reload the page and sign in.",
+  errNotABackup: "This is not a backup downloaded from Corvus. Choose a corvus-backup-<version>-<time>.tar.gz file saved with Download backup, or restore a copy of ./data by hand.",
   orderSaving: "Saving order…",
   ppCardTitle: "PROXY protocol",
   ppCardDesc: "For tunnels and load balancers that pass the client IP in a PROXY protocol header. The trusted sources apply to the HTTP/HTTPS ports below and to streams that accept the PROXY protocol.",

@@ -24,6 +24,7 @@ export const koConsole = {
   errBadPasswordOrCode: "비밀번호 또는 인증 코드가 올바르지 않습니다. 둘 다 확인하고 다시 시도하세요.",
   errInvalidSetupToken: "설정 토큰이 올바르지 않습니다. corvus 컨테이너 로그에서 현재 토큰을 확인하세요 (docker compose logs corvus).",
   errAdminExists: "관리자가 이미 존재합니다. 페이지를 새로고침하고 로그인하세요.",
+  errNotABackup: "Corvus에서 다운로드한 백업 파일이 아닙니다. '백업 다운로드'로 저장한 corvus-backup-<버전>-<시각>.tar.gz 파일을 선택하거나, ./data 사본은 직접 복원하세요.",
   orderSaving: "순서 저장 중…",
   ppCardTitle: "PROXY protocol",
   ppCardDesc: "터널이나 로드밸런서가 PROXY protocol 헤더로 클라이언트 IP를 넘겨줄 때 사용합니다. 신뢰할 출처는 아래 HTTP/HTTPS 포트와 PROXY protocol을 받는 스트림에 함께 적용됩니다.",

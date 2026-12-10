@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"corvus/control/internal/auth"
+	"corvus/control/internal/backup"
 	"corvus/control/internal/store"
 	"corvus/control/internal/traffic"
 )
@@ -149,7 +150,7 @@ func TestBackupDownloadAndRestore(t *testing.T) {
 
 	// Garbage is rejected with a clear error.
 	w, m = e.upload([]byte("not a backup"), withCookie(e.cookie), withCSRF())
-	if w.Code != 422 || m["error"] != "invalid_backup" {
+	if w.Code != 422 || m["error"] != "invalid_backup" || m["message"] != "invalid backup: "+backup.NotABackup {
 		t.Fatalf("garbage upload: %d %s", w.Code, w.Body)
 	}
 	// Missing CSRF header.

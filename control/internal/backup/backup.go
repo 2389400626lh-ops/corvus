@@ -269,6 +269,13 @@ func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
 }
 
+// NotABackup is the reason given for a file that is not a backup downloaded from Corvus:
+// not gzip, an unknown top-level entry (an archive of ./data, another app's archive) or no
+// manifest. It is one fixed sentence so that the console can translate it
+// (web/src/components/ErrorHint.tsx).
+const NotABackup = "this is not a backup downloaded from Corvus; choose a corvus-backup-<version>-<time>.tar.gz file " +
+	"saved with Download backup, or restore a copy of ./data by hand"
+
 // cleanName checks an archive entry name and returns it without a trailing slash.
 func cleanName(name string) (string, error) {
 	n := strings.TrimSuffix(strings.TrimPrefix(name, "./"), "/")
@@ -292,7 +299,7 @@ func cleanName(name string) (string, error) {
 	case !nested && (top == ManifestName || top == ReadmeName || top == DBName):
 	case slices.Contains(stateDirs, top):
 	default:
-		return "", invalid("unexpected entry %q", name)
+		return "", invalid(NotABackup)
 	}
 	return n, nil
 }
@@ -317,7 +324,7 @@ const maxManifestBytes = 16 << 20
 func extract(r io.Reader, dir string, maxBytes int64) (*Manifest, error) {
 	gz, err := gzip.NewReader(r)
 	if err != nil {
-		return nil, invalid("not a gzip file")
+		return nil, invalid(NotABackup)
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
@@ -399,7 +406,7 @@ func extract(r io.Reader, dir string, maxBytes int64) (*Manifest, error) {
 		}
 	}
 	if manifest == nil {
-		return nil, invalid("manifest.json is missing")
+		return nil, invalid(NotABackup)
 	}
 	var m Manifest
 	if err := json.Unmarshal(manifest, &m); err != nil {

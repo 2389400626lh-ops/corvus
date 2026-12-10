@@ -24,6 +24,7 @@ export const consoleStrings: Record<ConsoleKey, string> = {
   errBadPasswordOrCode: "パスワードまたは確認コードが正しくありません。両方を確認して、もう一度お試しください。",
   errInvalidSetupToken: "セットアップトークンが無効です。corvus コンテナのログで現在のトークンを確認してください (docker compose logs corvus)。",
   errAdminExists: "管理者はすでに存在します。ページを再読み込みしてログインしてください。",
+  errNotABackup: "Corvus からダウンロードしたバックアップではありません。「バックアップをダウンロード」で保存した corvus-backup-<バージョン>-<日時>.tar.gz ファイルを選ぶか、./data のコピーを手動で復元してください。",
   orderSaving: "順序を保存中…",
   ppCardTitle: "PROXY protocol",
   ppCardDesc: "PROXY protocol ヘッダーでクライアント IP を渡すトンネルやロードバランサー向けです。信頼する送信元は、下の HTTP/HTTPS ポートと PROXY protocol を受け付けるストリームの両方に適用されます。",

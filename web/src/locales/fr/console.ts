@@ -24,6 +24,7 @@ export const consoleStrings: Record<ConsoleKey, string> = {
   errBadPasswordOrCode: "Le mot de passe ou le code de vérification est incorrect. Vérifiez les deux et réessayez.",
   errInvalidSetupToken: "Le jeton de configuration n'est pas valide. Retrouvez le jeton actuel dans les journaux du conteneur corvus (docker compose logs corvus), puis réessayez.",
   errAdminExists: "Un administrateur existe déjà. Rechargez la page et connectez-vous.",
+  errNotABackup: "Ce n’est pas une sauvegarde téléchargée depuis Corvus. Choisissez un fichier corvus-backup-<version>-<heure>.tar.gz enregistré avec « Télécharger la sauvegarde », ou restaurez à la main une copie de ./data.",
   orderSaving: "Enregistrement de l'ordre…",
   ppCardTitle: "PROXY protocol",
   ppCardDesc: "Pour les tunnels et répartiteurs de charge qui transmettent l'IP du client dans un en-tête PROXY protocol. Les sources de confiance s'appliquent aux ports HTTP/HTTPS ci-dessous et aux flux qui acceptent le PROXY protocol.",

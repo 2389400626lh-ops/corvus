@@ -47,6 +47,7 @@ const FIXED: Record<string, Key> = {
   "too many attempts, try again later": "errTooManyAttempts",
   "invalid setup token (see the corvus container logs)": "errInvalidSetupToken",
   "an administrator already exists": "errAdminExists",
+  "invalid backup: this is not a backup downloaded from Corvus; choose a corvus-backup-<version>-<time>.tar.gz file saved with Download backup, or restore a copy of ./data by hand": "errNotABackup",
 };
 
 /** The message of a failure in the console language when the server's text is a known one. */
