@@ -10,7 +10,6 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
-	"errors"
 	"fmt"
 	"math/big"
 	"net"
@@ -105,14 +104,30 @@ func coversHosts(c *x509.Certificate, hosts []string) bool {
 	return true
 }
 
-// Parse validates an uploaded PEM certificate chain and private key.
+// FieldError is a Parse error about one box of the upload form: "certificate" or
+// "private_key".
+type FieldError struct {
+	Field string
+	Msg   string
+}
+
+func (e *FieldError) Error() string { return e.Msg }
+
+// pasteKey ends the messages for a private key box that holds no usable key.
+const pasteKey = "paste the private key, including its -----BEGIN ... PRIVATE KEY----- and -----END ... PRIVATE KEY----- lines"
+
+// Parse validates an uploaded PEM certificate chain and private key. Errors about the
+// certificate or the key are *FieldError values that say what to change.
 func Parse(certPEM, keyPEM []byte) (*Info, error) {
-	if len(certPEM) > 256<<10 || len(keyPEM) > 64<<10 {
-		return nil, errors.New("certificate or key is too large")
+	if len(certPEM) > 256<<10 {
+		return nil, &FieldError{"certificate", "certificate or key is too large"}
+	}
+	if len(keyPEM) > 64<<10 {
+		return nil, &FieldError{"private_key", "certificate or key is too large"}
 	}
 	pair, err := tls.X509KeyPair(certPEM, keyPEM)
 	if err != nil {
-		return nil, fmt.Errorf("certificate and key do not form a valid pair: %w", err)
+		return nil, pairError(certPEM, keyPEM, err)
 	}
 	leaf, err := x509.ParseCertificate(pair.Certificate[0])
 	if err != nil {
@@ -132,6 +147,68 @@ func Parse(certPEM, keyPEM []byte) (*Info, error) {
 		domains[i] = strings.ToLower(domains[i])
 	}
 	return &Info{Domains: domains, NotAfter: leaf.NotAfter.UTC()}, nil
+}
+
+// pairError explains why tls.X509KeyPair refused certPEM and keyPEM, on the box that has
+// to change. It looks at the PEM blocks the same way X509KeyPair does.
+func pairError(certPEM, keyPEM []byte, err error) error {
+	var chain [][]byte
+	for rest := certPEM; ; {
+		var blk *pem.Block
+		if blk, rest = pem.Decode(rest); blk == nil {
+			break
+		}
+		if blk.Type == "CERTIFICATE" {
+			chain = append(chain, blk.Bytes)
+		}
+	}
+	if len(chain) == 0 {
+		return &FieldError{"certificate", "certificate and key do not form a valid pair: " + err.Error()}
+	}
+	if msg := keyProblem(keyPEM); msg != "" {
+		return &FieldError{"private_key", msg}
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "does not match public key"):
+		// tls.X509KeyPair compares the key only with the first certificate
+		for i, der := range chain[1:] {
+			one := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+			if _, e := tls.X509KeyPair(one, keyPEM); e == nil {
+				return &FieldError{"certificate", fmt.Sprintf("the private key belongs to certificate %d of the chain, not to the first one; "+
+					"put the server certificate first and the intermediate certificates after it", i+2)}
+			}
+		}
+		return &FieldError{"private_key", "the private key does not belong to the first certificate; check that this key was created " +
+			"for this certificate, and that the server certificate comes first with the chain after it"}
+	case msg == "tls: failed to parse private key" || strings.Contains(msg, "unknown private key type"):
+		return &FieldError{"private_key", "the private key could not be read (" + msg + "); check that the whole key was pasted"}
+	}
+	return &FieldError{"certificate", "certificate and key do not form a valid pair: " + msg}
+}
+
+// keyProblem explains a private key box without a key tls.X509KeyPair can use (empty, a
+// certificate, or a key with a passphrase), or returns "".
+func keyProblem(keyPEM []byte) string {
+	sawCert := false
+	for rest := keyPEM; ; {
+		var blk *pem.Block
+		if blk, rest = pem.Decode(rest); blk == nil {
+			break
+		}
+		if blk.Type == "PRIVATE KEY" || strings.HasSuffix(blk.Type, " PRIVATE KEY") {
+			if blk.Type == "ENCRYPTED PRIVATE KEY" || strings.HasPrefix(blk.Headers["Proc-Type"], "4,ENCRYPTED") {
+				return "the private key is protected by a passphrase; remove it first, for example with " +
+					"openssl pkey -in key.pem -out key-nopass.pem, and paste the key without a passphrase"
+			}
+			return ""
+		}
+		sawCert = sawCert || blk.Type == "CERTIFICATE"
+	}
+	if sawCert {
+		return "this is a certificate, not a private key; " + pasteKey
+	}
+	return "no private key found; " + pasteKey
 }
 
 // Write stores the pair; the private key is only readable by the owner. Both files are

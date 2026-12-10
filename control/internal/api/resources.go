@@ -667,6 +667,16 @@ func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, list)
 }
 
+// certError reports an error of certs.Parse on the form field it is about.
+func certError(err error) validate.Errors {
+	field := "certificate"
+	var fe *certs.FieldError
+	if errors.As(err, &fe) {
+		field = fe.Field
+	}
+	return validate.Errors{{Field: field, Code: "invalid", Message: err.Error()}}
+}
+
 func (s *Server) uploadCertificate(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Name        string `json:"name"`
@@ -678,7 +688,7 @@ func (s *Server) uploadCertificate(w http.ResponseWriter, r *http.Request) {
 	}
 	info, err := certs.Parse([]byte(in.Certificate), []byte(in.PrivateKey))
 	if err != nil {
-		fail(w, validate.Errors{{Field: "certificate", Code: "invalid", Message: err.Error()}})
+		fail(w, certError(err))
 		return
 	}
 	name := strings.TrimSpace(in.Name)
@@ -727,7 +737,7 @@ func (s *Server) replaceCertificate(w http.ResponseWriter, r *http.Request) {
 	}
 	info, err := certs.Parse([]byte(in.Certificate), []byte(in.PrivateKey))
 	if err != nil {
-		fail(w, validate.Errors{{Field: "certificate", Code: "invalid", Message: err.Error()}})
+		fail(w, certError(err))
 		return
 	}
 	name := strings.TrimSpace(in.Name)

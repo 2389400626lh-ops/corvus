@@ -79,6 +79,8 @@ imported from Nginx Proxy Manager get saved credentials automatically, one per p
 ## Upload your own
 
 Click **Upload certificate** and paste the certificate (PEM, with the chain) and its private key.
+Put the server certificate first and the intermediate certificates after it. The private key must
+belong to the server certificate and must not have a passphrase.
 
 When the certificate is renewed, open the row menu and choose **Replace**. The certificate keeps its
 ID and its hosts; they are redeployed with the new one.

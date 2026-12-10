@@ -121,6 +121,10 @@ func TestZZHCertificates(t *testing.T) {
 	}
 	otherPEM, otherKey := selfSigned(t, 11, time.Now().Add(time.Hour), "other.example.com")
 	m = e.must(422, "POST", "/api/certificates", map[string]any{"certificate": certPEM, "private_key": otherKey})
+	zzhHasField(t, m, "private_key", "invalid")
+	m = e.must(422, "POST", "/api/certificates", map[string]any{"certificate": certPEM, "private_key": ""})
+	zzhHasField(t, m, "private_key", "invalid")
+	m = e.must(422, "POST", "/api/certificates", map[string]any{"certificate": otherPEM + certPEM, "private_key": keyPEM})
 	zzhHasField(t, m, "certificate", "invalid")
 	m = e.must(422, "POST", "/api/certificates", map[string]any{"certificate": "junk", "private_key": "junk"})
 	zzhHasField(t, m, "certificate", "invalid")

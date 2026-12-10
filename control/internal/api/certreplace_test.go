@@ -64,11 +64,14 @@ func TestReplaceCertificateRejects(t *testing.T) {
 	if code, body := put("1", map[string]any{"certificate": cert, "private_key": key}); code != 422 || !strings.Contains(body, "not_custom") {
 		t.Errorf("ACME certificate: %d %s", code, body)
 	}
-	if code, body := put("2", map[string]any{"certificate": cert, "private_key": otherKey}); code != 422 || !strings.Contains(body, "certificate") {
+	if code, body := put("2", map[string]any{"certificate": cert, "private_key": otherKey}); code != 422 || !strings.Contains(body, `"field":"private_key"`) {
 		t.Errorf("mismatched key: %d %s", code, body)
 	}
-	if code, _ := put("2", map[string]any{"certificate": "garbage", "private_key": key}); code != 422 {
-		t.Errorf("invalid PEM: %d", code)
+	if code, body := put("2", map[string]any{"certificate": cert, "private_key": cert}); code != 422 || !strings.Contains(body, `"field":"private_key"`) {
+		t.Errorf("certificate as key: %d %s", code, body)
+	}
+	if code, body := put("2", map[string]any{"certificate": "garbage", "private_key": key}); code != 422 || !strings.Contains(body, `"field":"certificate"`) {
+		t.Errorf("invalid PEM: %d %s", code, body)
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net"
 	"os"
@@ -117,22 +118,65 @@ func TestCovParse(t *testing.T) {
 		t.Fatalf("no names: %+v %v", info, err)
 	}
 
-	if _, err := Parse(cp, kp2); err == nil || !strings.Contains(err.Error(), "do not form a valid pair") {
-		t.Fatalf("mismatched pair = %v", err)
+	wantField := func(name string, err error, field, text string) {
+		t.Helper()
+		var fe *FieldError
+		if !errors.As(err, &fe) || fe.Field != field || !strings.Contains(err.Error(), text) {
+			t.Errorf("%s: got %#v, want field %s with %q", name, err, field, text)
+		}
 	}
+	wantField("mismatched pair", parseErr(cp, kp2), "private_key", "does not belong to the first certificate")
+
+	// a chain in the wrong order: the intermediate first, the server certificate second
+	caKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	caTpl := &x509.Certificate{SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "Example CA"}, IsCA: true,
+		BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour)}
+	caDER, _ := x509.CreateCertificate(rand.Reader, caTpl, caTpl, &caKey.PublicKey, caKey)
+	ca, _ := x509.ParseCertificate(caDER)
+	leafKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	leafDER, _ := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(3), DNSNames: []string{"chain.example"},
+		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour)}, ca, &leafKey.PublicKey, caKey)
+	leafKB, _ := x509.MarshalPKCS8PrivateKey(leafKey)
+	leafPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leafDER})
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER})
+	leafKeyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: leafKB})
+	if info, err := Parse(append(append([]byte{}, leafPEM...), caPEM...), leafKeyPEM); err != nil || info.Domains[0] != "chain.example" {
+		t.Fatalf("chain in order: %+v %v", info, err)
+	}
+	wantField("reversed chain", parseErr(append(append([]byte{}, caPEM...), leafPEM...), leafKeyPEM), "certificate",
+		"belongs to certificate 2 of the chain, not to the first one; put the server certificate first")
+
+	// a key with a passphrase: PKCS#8 and PKCS#1 with a Proc-Type header
+	encrypted := pem.EncodeToMemory(&pem.Block{Type: "ENCRYPTED PRIVATE KEY", Bytes: []byte("not a key")})
+	wantField("encrypted PKCS#8 key", parseErr(cp, encrypted), "private_key", "openssl pkey -in key.pem -out key-nopass.pem")
+	procType := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: []byte("not a key"),
+		Headers: map[string]string{"Proc-Type": "4,ENCRYPTED", "DEK-Info": "AES-256-CBC,00000000000000000000000000000000"}})
+	wantField("encrypted PKCS#1 key", parseErr(cp, procType), "private_key", "protected by a passphrase")
+
+	// an empty key box, something that is not PEM, and the certificate pasted as the key
+	wantField("empty key", parseErr(cp, nil), "private_key", "no private key found; paste the private key, including its -----BEGIN")
+	wantField("junk key", parseErr(cp, []byte("junk")), "private_key", "no private key found")
+	wantField("certificate as key", parseErr(cp, cp), "private_key", "this is a certificate, not a private key; paste the private key")
+	// a private key block that cannot be parsed
+	wantField("unreadable key", parseErr(cp, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("x")})), "private_key",
+		"the private key could not be read")
+	// problems with the certificate box stay on the certificate
+	wantField("no certificate", parseErr(nil, kp), "certificate", "do not form a valid pair")
+	wantField("unreadable certificate", parseErr(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("x")}), kp), "certificate",
+		"do not form a valid pair")
 	cpOld, kpOld := makePair(t, &x509.Certificate{DNSNames: []string{"old.example"}, NotBefore: now.Add(-48 * time.Hour), NotAfter: now.Add(-24 * time.Hour)})
 	if _, err := Parse(cpOld, kpOld); err == nil || !strings.Contains(err.Error(), "expired on") {
 		t.Fatalf("expired = %v", err)
 	}
-	if _, err := Parse(bytes.Repeat([]byte("a"), 256<<10+1), kp); err == nil || !strings.Contains(err.Error(), "too large") {
-		t.Fatalf("large cert = %v", err)
-	}
-	if _, err := Parse(cp, bytes.Repeat([]byte("a"), 64<<10+1)); err == nil || !strings.Contains(err.Error(), "too large") {
-		t.Fatalf("large key = %v", err)
-	}
-	if _, err := Parse([]byte("junk"), []byte("junk")); err == nil {
-		t.Fatal("junk accepted")
-	}
+	wantField("large cert", parseErr(bytes.Repeat([]byte("a"), 256<<10+1), kp), "certificate", "too large")
+	wantField("large key", parseErr(cp, bytes.Repeat([]byte("a"), 64<<10+1)), "private_key", "too large")
+	wantField("junk", parseErr([]byte("junk"), []byte("junk")), "certificate", "do not form a valid pair")
+}
+
+// parseErr returns the error of Parse.
+func parseErr(certPEM, keyPEM []byte) error {
+	_, err := Parse(certPEM, keyPEM)
+	return err
 }
 
 func TestCovWriteErrors(t *testing.T) {
