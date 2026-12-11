@@ -746,12 +746,31 @@ local function login_view(host_id, lg, state, v, status, cookies)
   if #cookies > 0 then ngx.header["Set-Cookie"] = cookies end
   ngx.header["X-Robots-Tag"] = "noindex"
   ngx.header["X-Frame-Options"] = "DENY"
-  ngx.header["Referrer-Policy"] = "no-referrer"
+  -- same-origin, not no-referrer: with no-referrer the page's own form POSTs would carry
+  -- Origin: null, which the cross-site check below refuses. Other sites still get nothing.
+  ngx.header["Referrer-Policy"] = "same-origin"
   v.MODE = lg.mode
   v.STATE = state
   v.ERROR = v.ERROR or ""
   v.CSRF = login.make_form(host_id, ngx.var.host, nonce, ngx.time())
   return send_page(LOGIN_PAGE, status or 200, v)
+end
+
+-- A browser POST sent from another site, including a sibling subdomain that SameSite does
+-- not separate. Sec-Fetch-Site decides when the browser sends it (same-site, a sibling
+-- subdomain, is refused). Otherwise the Origin host must be this host; the scheme and port
+-- are not compared (a tunnel or proxy in front may end TLS, cookies ignore ports), and
+-- Origin "null" is refused because any page can make its own requests send it. No Origin
+-- (a non-browser client) is not cross-site: the form token still has to verify.
+local function cross_site()
+  local fetch = ngx.var.http_sec_fetch_site
+  if type(fetch) == "string" then return fetch ~= "same-origin" and fetch ~= "none" end
+  local origin = ngx.var.http_origin
+  if type(origin) ~= "string" then return false end
+  local host = origin:lower():match("^https?://([^/]+)$")
+  if not host then return true end
+  host = host:match("^(%[[^%]]+%])") or (host:match("^([^:]+)") or ""):gsub("%.$", "")
+  return host ~= (ngx.var.host or ""):lower()
 end
 
 local function post_arg(args, k, max)
@@ -784,6 +803,7 @@ function _M.login_page(host_id)
     ngx.header["Allow"] = "GET, POST"
     return ngx.exit(405)
   end
+  if cross_site() then return deny(403) end
   ngx.req.read_body()
   local args = ngx.req.get_post_args(12)
   if type(args) ~= "table" then args = {} end
@@ -863,14 +883,17 @@ function _M.logout(host_id)
     ngx.header["Allow"] = "POST"
     return ngx.exit(405)
   end
+  if cross_site() then return deny(403) end
   ngx.req.read_body()
   local args = ngx.req.get_post_args(4)
   if type(args) ~= "table" then args = {} end
   local same =
     login.check_form(post_arg(args, "csrf", 100), host_id, ngx.var.host, ngx.var["cookie_" .. login.NONCE_COOKIE], ngx.time())
   if not same then
-    local origin = ngx.var.http_origin
-    same = type(origin) == "string" and origin == ngx.var.scheme .. "://" .. (ngx.var.http_host or "")
+    -- a button on a page of this site: cross_site() above already refused other sites, so
+    -- a browser saying same-origin, or naming a (matching) Origin, is enough
+    local fetch, origin = ngx.var.http_sec_fetch_site, ngx.var.http_origin
+    same = fetch == "same-origin" or (fetch == nil and type(origin) == "string" and origin ~= "null")
   end
   if not same then return deny(403) end
   ngx.header["Set-Cookie"] = login.clear_cookie(ngx.var.scheme == "https")

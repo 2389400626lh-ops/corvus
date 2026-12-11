@@ -375,6 +375,9 @@ func (s *Server) ssoFail(w http.ResponseWriter, r *http.Request, code, email str
 	http.Redirect(w, r, "/login?sso_error="+url.QueryEscape(code), http.StatusFound)
 }
 
+// The SSO binding cookie keeps Secure tied to CORVUS_ADMIN_TLS, like ssoRedirectURI: behind
+// a TLS-ending proxy the callback URI the IdP was given is http, and a Secure cookie would
+// not come back on it.
 func (s *Server) clearOIDCCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{Name: oidcCookie, Value: "", Path: oidcCookiePath, HttpOnly: true, Secure: s.SecureCookie, SameSite: http.SameSiteLaxMode, MaxAge: -1})
 }
