@@ -20,6 +20,17 @@ an hour, only the 5-minute statistics and events are kept.
     Download a backup first: *Data retention → Backup & restore → Download backup*
     (see [Backup & restore](../operations/backup.md)).
 
+## Which version am I running? { #which-version-am-i-running }
+
+Check it after `docker compose up -d`, in either of two places:
+
+- **The console:** at the bottom of the expanded sidebar (on a wide screen), for example `v1.10.9`.
+- **The logs:** `docker compose logs corvus | grep "admin UI/API listening"` prints a line that ends with `version=1.10.9`.
+
+When a newer release is out, the sidebar shows an **Update** button with its version number. It opens the release notes and does not upgrade anything. Corvus asks GitHub for the latest release twice a day and sends nothing about your installation. To turn that check off, set `CORVUS_UPDATE_CHECK=false` (see [configuration](../reference/configuration.md)).
+
+After an upgrade, both places should show the version you pulled. With `latest`, that is the newest release.
+
 ## Pin a version
 
 `latest` always points to the newest release. To decide yourself when to upgrade, use a version tag

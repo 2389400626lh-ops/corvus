@@ -19,6 +19,17 @@ docker compose up -d
     먼저 백업을 내려받으세요: *데이터 보관 → 백업 및 복원 → 백업 다운로드*
     ([백업과 복원](../operations/backup.md) 참고).
 
+## 실행 중인 버전은 무엇인가요? { #which-version-am-i-running }
+
+`docker compose up -d`를 실행한 뒤 두 곳에서 확인할 수 있습니다.
+
+- **콘솔:** 넓은 화면에서 사이드바를 펼치면 아래쪽에 `v1.10.9`처럼 버전이 표시됩니다.
+- **로그:** `docker compose logs corvus | grep "admin UI/API listening"`을 실행하면 `version=1.10.9`로 끝나는 줄이 나옵니다.
+
+새 릴리스가 나오면 사이드바에 버전 번호가 붙은 **업데이트** 버튼이 나타납니다. 누르면 릴리스 노트가 열리고, 업그레이드가 자동으로 되지는 않습니다. Corvus는 하루 두 번 GitHub에 최신 릴리스를 묻고 설치 정보는 보내지 않습니다. 이 확인을 끄려면 `CORVUS_UPDATE_CHECK=false`를 설정하세요([환경 변수](../reference/configuration.md) 참고).
+
+업그레이드 후에는 두 곳 모두 방금 받은 버전을 보여야 합니다. `latest`를 쓰고 있다면 가장 최신 릴리스입니다.
+
 ## 버전 고정 { #pin-a-version }
 
 `latest`는 항상 최신 릴리스를 가리킵니다. 업그레이드 시점을 직접 정하려면 버전 태그를
