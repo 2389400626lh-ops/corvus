@@ -224,7 +224,7 @@ export const zh: Partial<Record<keyof typeof ko, string>> = {
   noChannels: "暂无告警渠道", noChannelsDesc: "添加渠道后，即可接收检测规则匹配的事件。",
   chKind: "类型", chKindPick: "渠道类型", minSeverity: "最低级别", sevInfo: "信息", sevWarning: "警告", sevCritical: "严重",
   allRules: "全部规则", nRules: "{n} 条规则", chEvents: "接收的规则", chEventsDesc: "留空则接收所有规则的告警。",
-  testSend: "发送测试", testOk: "测试消息已发送", testFail: "测试发送失败", deleteChannelTitle: "删除渠道",
+  testSend: "发送测试", testOk: "测试消息已发送", testFail: "测试发送失败", deleteChannelTitle: "删除渠道", channelDeletedToast: "渠道已删除",
   secretKeep: "留空则保留当前值", chCreated: "渠道已添加", chCreatedTest: "渠道已添加。请发送测试消息以验证连接。",
   fUrl: "Webhook URL", fUsername: "显示名称（可选）", fChannel: "频道（可选）", fBotToken: "Bot 令牌", fChatId: "chat_id", fSecret: "签名密钥（可选）", clearSecret: "删除签名密钥",
   hintSlack: "Slack 应用 → 启用 Incoming Webhooks → 选择频道并复制 Webhook URL",

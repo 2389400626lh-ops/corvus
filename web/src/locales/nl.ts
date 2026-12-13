@@ -223,7 +223,7 @@ export const nl: Partial<Record<keyof typeof ko, string>> = {
   noChannels: "Geen meldingskanalen", noChannelsDesc: "Voeg een kanaal toe om gebeurtenissen te ontvangen die aan de detectieregels voldoen.",
   chKind: "Type", chKindPick: "Kanaaltype", minSeverity: "Minimale ernst", sevInfo: "Info", sevWarning: "Waarschuwing", sevCritical: "Kritiek",
   allRules: "Alle regels", nRules: "{n} regels", chEvents: "Regels om te ontvangen", chEventsDesc: "Leeg laten om meldingen van alle regels te ontvangen.",
-  testSend: "Test versturen", testOk: "Testbericht verstuurd", testFail: "Testbericht kon niet worden afgeleverd", deleteChannelTitle: "Kanaal verwijderen",
+  testSend: "Test versturen", testOk: "Testbericht verstuurd", testFail: "Testbericht kon niet worden afgeleverd", deleteChannelTitle: "Kanaal verwijderen", channelDeletedToast: "Kanaal verwijderd",
   secretKeep: "Leeg laten om de huidige waarde te behouden", chCreated: "Kanaal toegevoegd", chCreatedTest: "Kanaal toegevoegd. Verstuur een testbericht om de verbinding te controleren.",
   fUrl: "Webhook-URL", fUsername: "Weergavenaam (optioneel)", fChannel: "Kanaal (optioneel)", fBotToken: "Bottoken", fChatId: "chat_id", fSecret: "Ondertekeningsgeheim (optioneel)", clearSecret: "Ondertekeningsgeheim verwijderen",
   hintSlack: "Slack-app → Incoming Webhooks inschakelen → kanaal kiezen en webhook-URL kopiëren",

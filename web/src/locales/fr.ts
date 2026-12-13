@@ -221,7 +221,7 @@ export const fr: Partial<Record<keyof typeof ko, string>> = {
   noChannels: "Aucun canal d'alerte", noChannelsDesc: "Ajoutez un canal pour recevoir les événements correspondant aux règles de détection.",
   chKind: "Type", chKindPick: "Type de canal", minSeverity: "Gravité minimale", sevInfo: "Info", sevWarning: "Avertissement", sevCritical: "Critique",
   allRules: "Toutes les règles", nRules: "{n} règles", chEvents: "Règles à recevoir", chEventsDesc: "Laissez vide pour recevoir les alertes de toutes les règles.",
-  testSend: "Envoyer un test", testOk: "Message de test envoyé", testFail: "Échec de l'envoi du test", deleteChannelTitle: "Supprimer le canal",
+  testSend: "Envoyer un test", testOk: "Message de test envoyé", testFail: "Échec de l'envoi du test", deleteChannelTitle: "Supprimer le canal", channelDeletedToast: "Canal supprimé",
   secretKeep: "Laissez vide pour conserver la valeur actuelle", chCreated: "Canal ajouté", chCreatedTest: "Canal ajouté. Envoyez un message de test pour vérifier la connexion.",
   fUrl: "URL du webhook", fUsername: "Nom affiché (facultatif)", fChannel: "Canal (facultatif)", fBotToken: "Jeton du bot", fChatId: "chat_id", fSecret: "Secret de signature (facultatif)", clearSecret: "Supprimer le secret de signature",
   hintSlack: "Application Slack → activez Incoming Webhooks → choisissez un canal et copiez la Webhook URL",

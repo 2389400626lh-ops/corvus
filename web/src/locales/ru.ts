@@ -221,7 +221,7 @@ export const ru: Partial<Record<keyof typeof ko, string>> = {
   noChannels: "Нет каналов оповещений", noChannelsDesc: "Добавьте канал, чтобы получать события, соответствующие правилам обнаружения.",
   chKind: "Тип", chKindPick: "Тип канала", minSeverity: "Минимальная важность", sevInfo: "Информация", sevWarning: "Предупреждение", sevCritical: "Критично",
   allRules: "Все правила", nRules: "Правил: {n}", chEvents: "Получаемые правила", chEventsDesc: "Оставьте пустым, чтобы получать оповещения по всем правилам.",
-  testSend: "Отправить тест", testOk: "Тестовое сообщение отправлено", testFail: "Не удалось доставить тестовое сообщение", deleteChannelTitle: "Удаление канала",
+  testSend: "Отправить тест", testOk: "Тестовое сообщение отправлено", testFail: "Не удалось доставить тестовое сообщение", deleteChannelTitle: "Удаление канала", channelDeletedToast: "Канал удалён",
   secretKeep: "Оставьте пустым, чтобы сохранить текущее значение", chCreated: "Канал добавлен", chCreatedTest: "Канал добавлен. Отправьте тестовое сообщение, чтобы проверить подключение.",
   fUrl: "URL веб-хука", fUsername: "Отображаемое имя (необязательно)", fChannel: "Канал (необязательно)", fBotToken: "Токен бота", fChatId: "chat_id", fSecret: "Секрет подписи (необязательно)", clearSecret: "Удалить секрет подписи",
   hintSlack: "Приложение Slack → включите Incoming Webhooks → выберите канал и скопируйте Webhook URL",

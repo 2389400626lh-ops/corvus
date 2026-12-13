@@ -222,7 +222,7 @@ export const ja: Partial<Record<keyof typeof ko, string>> = {
   noChannels: "アラートチャネルがありません", noChannelsDesc: "チャネルを追加すると、検知ルールに一致したイベントを受信できます。",
   chKind: "タイプ", chKindPick: "チャネルタイプ", minSeverity: "最低重大度", sevInfo: "情報", sevWarning: "警告", sevCritical: "重大",
   allRules: "すべてのルール", nRules: "{n} 件のルール", chEvents: "受信するルール", chEventsDesc: "空欄の場合、すべてのルールのアラートを受信します。",
-  testSend: "テスト送信", testOk: "テストメッセージを送信しました", testFail: "テスト送信に失敗しました", deleteChannelTitle: "チャネルを削除",
+  testSend: "テスト送信", testOk: "テストメッセージを送信しました", testFail: "テスト送信に失敗しました", deleteChannelTitle: "チャネルを削除", channelDeletedToast: "チャネルを削除しました",
   secretKeep: "空欄のままにすると現在の値を維持します", chCreated: "チャネルを追加しました", chCreatedTest: "チャネルを追加しました。テストメッセージを送信して接続を確認してください。",
   fUrl: "Webhook URL", fUsername: "表示名（任意）", fChannel: "チャンネル（任意）", fBotToken: "ボットトークン", fChatId: "chat_id", fSecret: "署名シークレット（任意）", clearSecret: "署名シークレットを削除",
   hintSlack: "Slack アプリ → Incoming Webhooks を有効化 → チャンネルを選択して Webhook URL をコピー",
