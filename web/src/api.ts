@@ -22,6 +22,30 @@ export class ApiError extends Error {
   }
 }
 
+/** No answer at all from the server: fetch itself failed (server stopped or restarting, network
+ *  lost, a proxy in front is down). Deliberately not an ApiError: App.tsx shows the sign-in form
+ *  only for an ApiError below 500, and waits for the server on anything else. */
+export class NetworkError extends Error {
+  /** The browser's own error ("Failed to fetch", "Load failed", ...), kept for debugging. */
+  cause: unknown;
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : "network error");
+    this.name = "NetworkError";
+    this.cause = cause;
+  }
+}
+
+/** fetch that throws a NetworkError when the server cannot be reached. A request cancelled
+ *  through an AbortSignal is passed on unchanged: the server was not the problem. */
+export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") throw e;
+    throw new NetworkError(e);
+  }
+}
+
 /** True when an endpoint is not (yet) implemented by the connected backend. */
 export const isMissing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501);
 
@@ -29,7 +53,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") headers["X-Corvus-Request"] = "1";
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, {
+  const res = await apiFetch(path, {
     method, headers, credentials: "same-origin",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -52,7 +76,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 /** GET that returns raw text (CSV/JSON export). */
 export async function getText(path: string): Promise<string> {
-  const res = await fetch(path, { credentials: "same-origin" });
+  const res = await apiFetch(path, { credentials: "same-origin" });
   const text = await res.text();
   if (!res.ok) {
     let b: ErrorBody | null = null;

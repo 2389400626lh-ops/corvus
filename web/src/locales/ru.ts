@@ -37,7 +37,7 @@ export const ru: Partial<Record<keyof typeof ko, string>> = {
   upload: "Загрузить", select: "Выбрать", selectAll: "Выбрать все", selectNone: "Снять выделение", details: "Подробности", when: "Время", who: "Пользователь",
   action: "Действие", target: "Объект", host: "Хост", request: "Запрос", size: "Размер", rows: "Строк", category: "Категория",
   allCategories: "Все категории", nItems: "Элементов: {n}", lastN: "Последние {n}", unavailable: "Недоступно", range: "Период", ranges: "диапазонов",
-  viewAll: "Показать все", requestFailed: "Не удалось выполнить запрос", validationFailed: "Проверьте введённые данные",
+  viewAll: "Показать все", requestFailed: "Не удалось выполнить запрос", serverUnreachable: "Сервер Corvus не ответил. Проверьте, что контейнер запущен и этот компьютер может к нему подключиться, затем повторите попытку.", validationFailed: "Проверьте введённые данные",
   rateLimited: "Слишком много запросов. Повторите попытку позже", configRejected: "Шлюз отклонил конфигурацию",
   configRejectedDesc: "Изменения не применены. Изучите вывод nginx ниже и исправьте введённые данные.",
   noResults: "Ничего не найдено", noResultsDesc: "Попробуйте изменить поисковый запрос или фильтр.",

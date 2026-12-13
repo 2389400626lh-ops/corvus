@@ -39,7 +39,7 @@ export const es: Partial<Record<keyof typeof ko, string>> = {
   upload: "Subir", select: "Seleccionar", selectAll: "Seleccionar todo", selectNone: "Borrar selección", details: "Detalles", when: "Hora", who: "Actor",
   action: "Acción", target: "Destino", host: "Host", request: "Solicitud", size: "Tamaño", rows: "Filas", category: "Categoría",
   allCategories: "Todas las categorías", nItems: "{n} elementos", lastN: "Últimos {n}", unavailable: "No disponible", range: "Periodo", ranges: "rangos",
-  viewAll: "Ver todo", requestFailed: "No se pudo completar la solicitud", validationFailed: "Revise los datos introducidos",
+  viewAll: "Ver todo", requestFailed: "No se pudo completar la solicitud", serverUnreachable: "El servidor de Corvus no respondió. Compruebe que el contenedor está en marcha y que este equipo puede acceder a él, y vuelva a intentarlo.", validationFailed: "Revise los datos introducidos",
   rateLimited: "Demasiadas solicitudes. Vuelva a intentarlo en unos instantes", configRejected: "El gateway rechazó la configuración",
   configRejectedDesc: "No se ha modificado nada. Revise la salida de nginx que aparece a continuación y corrija los datos.",
   noResults: "Sin resultados", noResultsDesc: "Pruebe con otro término de búsqueda o filtro.",

@@ -37,7 +37,7 @@ export const fr: Partial<Record<keyof typeof ko, string>> = {
   upload: "Importer", select: "Sélectionner", selectAll: "Tout sélectionner", selectNone: "Effacer la sélection", details: "Détails", when: "Date", who: "Auteur",
   action: "Action", target: "Cible", host: "Hôte", request: "Requête", size: "Taille", rows: "Lignes", category: "Catégorie",
   allCategories: "Toutes les catégories", nItems: "{n} éléments", lastN: "{n} derniers", unavailable: "Indisponible", range: "Période", ranges: "plages",
-  viewAll: "Tout afficher", requestFailed: "La requête n'a pas pu aboutir", validationFailed: "Veuillez vérifier votre saisie",
+  viewAll: "Tout afficher", requestFailed: "La requête n'a pas pu aboutir", serverUnreachable: "Le serveur Corvus n'a pas répondu. Vérifiez que le conteneur est en cours d'exécution et que cet ordinateur peut le joindre, puis réessayez.", validationFailed: "Veuillez vérifier votre saisie",
   rateLimited: "Trop de requêtes. Veuillez réessayer dans quelques instants", configRejected: "La passerelle a rejeté la configuration",
   configRejectedDesc: "Aucune modification n'a été appliquée. Consultez la sortie nginx ci-dessous et corrigez votre saisie.",
   noResults: "Aucun résultat", noResultsDesc: "Essayez un autre terme de recherche ou un autre filtre.",

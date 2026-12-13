@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, PlugZap, XCircle } from "lucide-react";
-import { api, ApiError, type BackendTLS, type ConnCheckResult, type ConnFailKind, type UpstreamError } from "../api";
+import { api, ApiError, NetworkError, type BackendTLS, type ConnCheckResult, type ConnFailKind, type UpstreamError } from "../api";
 import { useI18n, type Key } from "../i18n";
 import { relTime } from "../lib/utils";
 import { Button } from "./ui/button";
@@ -42,7 +42,7 @@ export function ConnCheck({ scheme, host, port, extra = [], tls }: { scheme: str
       const r = await api.post<ConnCheckResult>("/api/proxy-hosts/check", body);
       setRes({ for: target, r });
     } catch (e) {
-      const msg = e instanceof ApiError && e.status === 429 ? t("rateLimited") : e instanceof ApiError && e.fields[0] ? e.fields[0].message : e instanceof Error ? e.message : String(e);
+      const msg = e instanceof ApiError && e.status === 429 ? t("rateLimited") : e instanceof ApiError && e.fields[0] ? e.fields[0].message : e instanceof NetworkError ? t("serverUnreachable") : e instanceof Error ? e.message : String(e);
       setRes({ for: target, err: msg });
     } finally {
       setBusy(false);

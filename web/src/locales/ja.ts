@@ -38,7 +38,7 @@ export const ja: Partial<Record<keyof typeof ko, string>> = {
   upload: "アップロード", select: "選択", selectAll: "すべて選択", selectNone: "選択を解除", details: "詳細", when: "日時", who: "実行者",
   action: "アクション", target: "対象", host: "ホスト", request: "リクエスト", size: "サイズ", rows: "表示件数", category: "カテゴリ",
   allCategories: "すべてのカテゴリ", nItems: "{n} 件", lastN: "直近 {n} 件", unavailable: "取得できません", range: "期間", ranges: "レンジ",
-  viewAll: "すべて表示", requestFailed: "リクエストを完了できませんでした", validationFailed: "入力内容を確認してください",
+  viewAll: "すべて表示", requestFailed: "リクエストを完了できませんでした", serverUnreachable: "Corvus サーバーが応答しませんでした。コンテナが実行中で、このコンピューターからサーバーに接続できることを確認してから、もう一度お試しください。", validationFailed: "入力内容を確認してください",
   rateLimited: "リクエストが多すぎます。しばらくしてから再度お試しください", configRejected: "ゲートウェイが設定を拒否しました",
   configRejectedDesc: "変更は適用されていません。以下の nginx の出力を確認し、入力内容を修正してください。",
   noResults: "結果がありません", noResultsDesc: "別の検索語またはフィルターをお試しください。",

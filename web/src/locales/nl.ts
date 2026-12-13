@@ -39,7 +39,7 @@ export const nl: Partial<Record<keyof typeof ko, string>> = {
   upload: "Uploaden", select: "Selecteren", selectAll: "Alles selecteren", selectNone: "Selectie opheffen", details: "Details", when: "Tijd", who: "Uitgevoerd door",
   action: "Actie", target: "Doel", host: "Host", request: "Verzoek", size: "Grootte", rows: "Rijen", category: "Categorie",
   allCategories: "Alle categorieën", nItems: "{n} items", lastN: "Laatste {n}", unavailable: "Niet beschikbaar", range: "Periode", ranges: "Bereiken",
-  viewAll: "Alles bekijken", requestFailed: "Het verzoek kon niet worden voltooid", validationFailed: "Controleer uw invoer",
+  viewAll: "Alles bekijken", requestFailed: "Het verzoek kon niet worden voltooid", serverUnreachable: "De Corvus-server gaf geen antwoord. Controleer of de container draait en of deze computer hem kan bereiken, en probeer het dan opnieuw.", validationFailed: "Controleer uw invoer",
   rateLimited: "Te veel verzoeken. Probeer het zo meteen opnieuw", configRejected: "De gateway heeft de configuratie geweigerd",
   configRejectedDesc: "Er is niets gewijzigd. Bekijk de nginx-uitvoer hieronder en corrigeer uw invoer.",
   noResults: "Geen resultaten", noResultsDesc: "Probeer een andere zoekterm of een ander filter.",

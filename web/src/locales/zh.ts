@@ -40,7 +40,7 @@ export const zh: Partial<Record<keyof typeof ko, string>> = {
   upload: "上传", select: "选择", selectAll: "全选", selectNone: "取消选择", details: "详情", when: "时间", who: "操作人",
   action: "操作", target: "对象", host: "主机", request: "请求", size: "大小", rows: "行数", category: "类别",
   allCategories: "全部类别", nItems: "{n} 项", lastN: "最近 {n} 条", unavailable: "不可用", range: "时间范围", ranges: "网段",
-  viewAll: "查看全部", requestFailed: "请求未能完成", validationFailed: "请检查输入内容",
+  viewAll: "查看全部", requestFailed: "请求未能完成", serverUnreachable: "Corvus 服务器没有响应。请确认容器正在运行，且这台电脑可以连接到服务器，然后重试。", validationFailed: "请检查输入内容",
   rateLimited: "请求过于频繁，请稍后重试", configRejected: "网关拒绝了该配置",
   configRejectedDesc: "未做任何更改。请查看下方 nginx 输出并修正输入内容。",
   noResults: "无结果", noResultsDesc: "请尝试其他搜索词或筛选条件。",

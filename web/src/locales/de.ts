@@ -39,7 +39,7 @@ export const de: Partial<Record<keyof typeof ko, string>> = {
   upload: "Hochladen", select: "Auswählen", selectAll: "Alle auswählen", selectNone: "Auswahl aufheben", details: "Details", when: "Zeit", who: "Akteur",
   action: "Aktion", target: "Ziel", host: "Host", request: "Anfrage", size: "Größe", rows: "Zeilen", category: "Kategorie",
   allCategories: "Alle Kategorien", nItems: "{n} Einträge", lastN: "Letzte {n}", unavailable: "Nicht verfügbar", range: "Zeitraum", ranges: "Bereiche",
-  viewAll: "Alle anzeigen", requestFailed: "Die Anfrage konnte nicht abgeschlossen werden", validationFailed: "Bitte überprüfen Sie Ihre Eingaben",
+  viewAll: "Alle anzeigen", requestFailed: "Die Anfrage konnte nicht abgeschlossen werden", serverUnreachable: "Der Corvus-Server hat nicht geantwortet. Prüfen Sie, ob der Container läuft und dieser Computer ihn erreichen kann, und versuchen Sie es dann erneut.", validationFailed: "Bitte überprüfen Sie Ihre Eingaben",
   rateLimited: "Zu viele Anfragen. Bitte versuchen Sie es in Kürze erneut", configRejected: "Das Gateway hat die Konfiguration abgelehnt",
   configRejectedDesc: "Es wurde nichts geändert. Prüfen Sie die nginx-Ausgabe unten und korrigieren Sie Ihre Eingaben.",
   noResults: "Keine Ergebnisse", noResultsDesc: "Versuchen Sie einen anderen Suchbegriff oder Filter.",
