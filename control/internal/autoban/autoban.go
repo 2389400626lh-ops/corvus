@@ -44,6 +44,12 @@ type Settings struct {
 	BadBehaviourCodes     []int `json:"bad_behaviour_codes"`
 	BadBehaviourThreshold int   `json:"bad_behaviour_threshold"`
 	BadBehaviourWindowS   int   `json:"bad_behaviour_window_s"`
+	// BadBehaviourExclude: hosts or path prefixes on a host (same format as ScanExclude)
+	// whose responses are not counted as bad behaviour, e.g. an app that keeps retrying
+	// an expired token. Every other check still applies to them. Unlike ScanExclude, the
+	// gateway matches the domain the request names ("*.suffix": its subdomains), not the
+	// proxy host serving it, so other domains of the same host are still counted.
+	BadBehaviourExclude []string `json:"bad_behaviour_exclude"`
 }
 
 // DefaultBadBehaviourCodes are the response codes counted as bad behaviour by default.
@@ -51,7 +57,7 @@ var DefaultBadBehaviourCodes = []int{400, 401, 403, 404, 405, 429, 444}
 
 func DefaultSettings() Settings {
 	return Settings{Enabled: true, Threshold: 20, WindowS: 600, DurationS: 900, MaxDurationS: 7 * 86400, IncludeScans: false, ScanThreshold: 200, ScanExclude: []string{}, Exempt: []string{},
-		BadBehaviour: false, BadBehaviourCodes: append([]int(nil), DefaultBadBehaviourCodes...), BadBehaviourThreshold: 10, BadBehaviourWindowS: 60}
+		BadBehaviour: false, BadBehaviourCodes: append([]int(nil), DefaultBadBehaviourCodes...), BadBehaviourThreshold: 10, BadBehaviourWindowS: 60, BadBehaviourExclude: []string{}}
 }
 
 // maxWindowS is the longest detection window: the per-IP counts behind the checks
@@ -77,6 +83,9 @@ func Load(ctx context.Context, s *store.Store) Settings {
 	}
 	if set.ScanExclude == nil {
 		set.ScanExclude = []string{}
+	}
+	if set.BadBehaviourExclude == nil {
+		set.BadBehaviourExclude = []string{}
 	}
 	if set.WindowS > maxWindowS {
 		set.WindowS = maxWindowS // stored when longer windows were accepted
@@ -146,6 +155,11 @@ func Validate(s *Settings) error {
 		return err
 	}
 	s.ScanExclude = se
+	be, err := normalizeExclude(s.BadBehaviourExclude, "bad behaviour exclusion")
+	if err != nil {
+		return err
+	}
+	s.BadBehaviourExclude = be
 	ex, err := netcfg.NormalizeCIDRs(s.Exempt)
 	if err != nil {
 		return err

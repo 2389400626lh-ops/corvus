@@ -170,11 +170,16 @@ type badBehaviourConfig struct {
 	Codes     []int    `json:"codes,omitempty"`
 	Duration  *int     `json:"duration,omitempty"`
 	Enabled   bool     `json:"enabled"`
+	Exclude   []string `json:"exclude,omitempty"`
 	Exempt    []string `json:"exempt,omitempty"`
 	Threshold *int     `json:"threshold,omitempty"`
 	Window    *int     `json:"window,omitempty"`
 }
 
+// gatewayConfig renders set for the gateway. Its Exclude holds Settings.BadBehaviourExclude
+// as written: the gateway matches each domain against the host the request names, so an
+// entry covers that domain (or, for "*.suffix", its subdomains) and not the other domains
+// of the proxy host serving it.
 func gatewayConfig(set Settings) badBehaviourConfig {
 	if !set.Enabled || !set.BadBehaviour {
 		return badBehaviourConfig{}
@@ -190,8 +195,18 @@ func gatewayConfig(set Settings) badBehaviourConfig {
 		Window:    &set.BadBehaviourWindowS,
 		Duration:  &set.DurationS,
 		// loopback is never banned (same as Evaluate)
-		Exempt: EncodeNets(append([]string{"127.0.0.0/8", "::1/128"}, set.Exempt...)),
+		Exempt:  EncodeNets(append([]string{"127.0.0.0/8", "::1/128"}, set.Exempt...)),
+		Exclude: gatewayExclude(set.BadBehaviourExclude),
 	}
+}
+
+// gatewayExclude is the exclusion list sent to the gateway (already normalised by
+// Validate); nil when there are none.
+func gatewayExclude(entries []string) []string {
+	if len(entries) == 0 {
+		return nil
+	}
+	return entries
 }
 
 // EncodeNets renders CIDRs as "<hex network bytes>/<prefix>" for the gateway's IP matcher

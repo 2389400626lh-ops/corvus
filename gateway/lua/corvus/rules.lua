@@ -1084,6 +1084,56 @@ end
 local BB_V, BB_CFG = nil, nil -- per-worker compiled settings and their version
 local BB_AT = -1 -- when this worker last checked the version (ngx.now())
 
+-- Hosts and path prefixes whose responses are not counted (bad_behaviour_exclude), as
+-- pushed: "<domain>" or "<domain>/<path prefix>", the domain as the admin wrote it and
+-- matched against the request's host ($host), "*.suffix" against its subdomains (see
+-- bb_excluded). Compiled to domain (lower case) → true (the whole domain) or a list of
+-- prefixes; nil when there are none.
+local function bb_exclude(list)
+  if type(list) ~= "table" then return nil end
+  local ex
+  for _, e in ipairs(list) do
+    if type(e) == "string" and e ~= "" then
+      local h, p = e, nil
+      local i = find(e, "/", 1, true)
+      if i then
+        h, p = sub(e, 1, i - 1), sub(e, i)
+      end
+      h = lower(h)
+      ex = ex or {}
+      if not p or p == "/" then
+        ex[h] = true
+      elseif ex[h] ~= true then
+        local l = ex[h] or {}
+        l[#l + 1] = p
+        ex[h] = l
+      end
+    end
+  end
+  return ex
+end
+
+-- bb_excluded: whether the entries of ex (bb_exclude) cover a request for host h (lower
+-- case, as $host) and path uri: an entry for h itself or a wildcard "*.suffix" that h is
+-- a subdomain of, at any depth (as nginx matches server names). Only the domain the
+-- request names counts, never the other domains of the proxy host that served it.
+local function bb_excluded(ex, h, uri)
+  local e = ex[h]
+  local i = 0
+  while true do
+    if e == true then return true end
+    if e then
+      for j = 1, #e do
+        local p = e[j]
+        if sub(uri, 1, #p) == p then return true end
+      end
+    end
+    i = find(h, ".", i + 1, true)
+    if not i then return false end
+    e = ex["*" .. sub(h, i)]
+  end
+end
+
 -- Settings pushed by corvus-control; each worker looks for a new version at most once a
 -- second (a shared-dict read per request is measurable on the hot path).
 local function bb_config()
@@ -1116,6 +1166,7 @@ local function bb_config()
         window = math.max(tonumber(c.window) or 60, 1),
         duration = math.max(tonumber(c.duration) or 900, 1),
         exempt = ip_matcher(type(c.exempt) == "table" and c.exempt or {}),
+        exclude = bb_exclude(c.exclude),
       }
     end
     BB_V, BB_CFG = v, cfg
@@ -1148,6 +1199,9 @@ function _M.log(host_id, room)
   local uri = ngx.var.uri or ""
   -- the gateway's own endpoints (certificate validation, access queue) never count
   if sub(uri, 1, 28) == "/.well-known/acme-challenge/" or sub(uri, 1, 10) == "/__corvus/" then return end
+  -- hosts and paths left out of the count (only looked up for a counted status code)
+  local ex = cfg.exclude
+  if ex and bb_excluded(ex, lower(ngx.var.host or ""), uri) then return end
   local bin = ngx.var.binary_remote_addr
   if not bin or ip_in(cfg.exempt, bin) then return end
   -- counted and banned per client key: an IPv6 host can switch addresses inside its /64

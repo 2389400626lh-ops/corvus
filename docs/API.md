@@ -642,6 +642,7 @@ service is missing, it returns `409 conflict`.
 | `bad_behaviour` | `false` | Ban on bad behaviour immediately (requires `enabled`) |
 | `bad_behaviour_codes` | `[400, 401, 403, 404, 405, 429, 444]` | Response status codes counted (400–599) |
 | `bad_behaviour_threshold`, `bad_behaviour_window_s` | `10`, `60` | Counted responses per client IP **and proxy host** within the window (3–100000, 10–3600 s) |
+| `bad_behaviour_exclude` | `[]` | Hosts or path prefixes on a host, in the format of `scan_exclude`, whose responses are not counted as bad behaviour (at most 100) |
 
 Bad behaviour is counted in the gateway, so the IP is refused from the next request on, without
 waiting for corvus-control's 15-second evaluation. Requests from banned IPs, from exempt networks,
@@ -660,6 +661,14 @@ Only the scanner count skips these responses: security detections, bad behaviour
 attack blocking still apply. Unlike an allow security rule, nothing else is turned off. Changes apply to
 responses from the next evaluation on (within seconds of saving) and are in place from startup after a
 restart; 4xx already counted stay in the window.
+
+`bad_behaviour_exclude` takes entries in the same format, with the same checks, and leaves matching
+responses out of the bad-behaviour count only; security detections, the scanner count, rate limits and
+attack blocking still apply. The gateway matches each entry against the domain the request names
+(`$host`) and its decoded path, not against the proxy host that served it: an entry for one domain of a
+host leaves the host's other domains (and, for a wildcard host, its other subdomains) counted, and a
+`*.suffix` entry covers every subdomain of `suffix`. Use it for the same kind of client when `bad_behaviour` is on. The list is pushed to the
+gateway with the ban list, so a change applies within seconds of saving.
 
 **Lists** (`/api/ip-lists`) are referenced from security rules as `list:<id>`. Fields: `name`,
 `description`, `kind` (`ip`, default, or `user_agent`; cannot change while rules use the list),

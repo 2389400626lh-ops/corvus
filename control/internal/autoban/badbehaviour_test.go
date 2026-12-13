@@ -139,6 +139,7 @@ func TestPullAndPushAcknowledge(t *testing.T) {
 	set.BadBehaviourThreshold = 5
 	set.BadBehaviourCodes = []int{404}
 	set.Exempt = []string{"192.0.2.0/24"}
+	set.BadBehaviourExclude = []string{"api.example.org/v1/token"}
 	saveSettings(t, st, set)
 
 	var pushed struct {
@@ -151,6 +152,7 @@ func TestPullAndPushAcknowledge(t *testing.T) {
 			Window    int      `json:"window"`
 			Duration  int      `json:"duration"`
 			Exempt    []string `json:"exempt"`
+			Exclude   []string `json:"exclude"`
 		} `json:"bb"`
 	}
 	pushStatus := 500
@@ -189,7 +191,7 @@ func TestPullAndPushAcknowledge(t *testing.T) {
 		t.Fatalf("push body: %+v", pushed)
 	}
 	if !pushed.BB.Enabled || pushed.BB.Threshold != 5 || pushed.BB.Window != 60 || pushed.BB.Duration != 900 ||
-		!reflect.DeepEqual(pushed.BB.Codes, []int{404}) {
+		!reflect.DeepEqual(pushed.BB.Codes, []int{404}) || !reflect.DeepEqual(pushed.BB.Exclude, []string{"api.example.org/v1/token"}) {
 		t.Fatalf("bb config: %+v", pushed.BB)
 	}
 	if strings.Join(pushed.BB.Exempt, " ") != "7f000000/8 00000000000000000000000000000001/128 c0000200/24" {
@@ -207,5 +209,63 @@ func TestPullAndPushAcknowledge(t *testing.T) {
 	saveSettings(t, st, set)
 	if err := s.Push(ctx, now); err != nil || pushed.BB.Enabled {
 		t.Fatalf("bb still enabled: %v %+v", err, pushed.BB)
+	}
+}
+
+// Issue #902: bad_behaviour_exclude has the format and checks of scan_exclude.
+func TestValidateBadBehaviourExclude(t *testing.T) {
+	s := DefaultSettings()
+	s.BadBehaviourExclude = []string{" App.Example.com/api/ ", "https://ha.example.com/", "app.example.com/api/", ""}
+	if err := Validate(&s); err != nil || !reflect.DeepEqual(s.BadBehaviourExclude, []string{"app.example.com/api/", "ha.example.com"}) {
+		t.Fatalf("normalized %v %v", s.BadBehaviourExclude, err)
+	}
+	for _, bad := range []string{"bad host", "/api", "app.example.com/a?x=1", "app.example.com/api%2F"} {
+		s.BadBehaviourExclude = []string{bad}
+		if err := Validate(&s); err == nil || !strings.Contains(err.Error(), "bad behaviour exclusion") {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	many := make([]string, MaxScanExclude+1)
+	for i := range many {
+		many[i] = "h.example.com/p" + string(rune('a'+i%26)) + string(rune('a'+i/26))
+	}
+	s.BadBehaviourExclude = many
+	if err := Validate(&s); err == nil {
+		t.Error("too many entries accepted")
+	}
+	s.BadBehaviourExclude = nil
+	if err := Validate(&s); err != nil || s.BadBehaviourExclude == nil {
+		t.Fatalf("nil list: %v %v", s.BadBehaviourExclude, err)
+	}
+	_, _, st := setup(t)
+	if got := Load(context.Background(), st).BadBehaviourExclude; got == nil || len(got) != 0 {
+		t.Fatalf("default: %v", got)
+	}
+}
+
+// The exclusions reach the gateway as written: it matches them against the domain the
+// request names, so naming one domain of a proxy host (or a subdomain covered by its
+// wildcard) does not exempt the host's other domains.
+func TestGatewayConfigExclude(t *testing.T) {
+	set := DefaultSettings()
+	set.BadBehaviour = true
+	set.BadBehaviourExclude = []string{"api.example.com/v1/token", "app.example.com/v1/token", "ha.example.org", "*.example.net/x/"}
+	got := gatewayConfig(set).Exclude
+	want := []string{"api.example.com/v1/token", "app.example.com/v1/token", "ha.example.org", "*.example.net/x/"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("exclude %v, want %v", got, want)
+	}
+	set.BadBehaviourExclude = []string{}
+	if got := gatewayConfig(set).Exclude; got != nil {
+		t.Fatalf("no entries: %v", got)
+	}
+	set.BadBehaviourExclude = []string{"ha.example.org"}
+	set.BadBehaviour = false
+	if c := gatewayConfig(set); c.Enabled || c.Exclude != nil {
+		t.Fatalf("switched off: %+v", c)
+	}
+	raw, _ := json.Marshal(gatewayConfig(DefaultSettings()))
+	if string(raw) != `{"enabled":false}` {
+		t.Fatalf("switched off pushes %s", raw)
 	}
 }
