@@ -106,6 +106,12 @@ Requests to non-exempt paths without a valid session are redirected to `/__corvu
 in a browser, or receive `401` with `{"error":"login_required"}` for non-browser
 requests (see [What visitors and apps get](../security/login-page.md#what-visitors-and-apps-get)).
 
+The login page exemption does not cover browser challenges. Services that call your webhooks,
+such as Stripe or GitHub, cannot solve a challenge, so do not turn on **Under attack mode** or an
+**Access queue** for the n8n host, and do not add challenge rules that match `/webhook/`,
+`/webhook-waiting/` or `/form/`. Every webhook would fail. See
+[Challenge & under attack](../security/challenge.md).
+
 ## 5. Enable the n8n virtual patch { #virtual-patch }
 
 Corvus ships a virtual-patch template for **CVE-2026-21858**:

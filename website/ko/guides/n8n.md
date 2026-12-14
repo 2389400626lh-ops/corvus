@@ -53,7 +53,7 @@ services:
 ```
 
 - **`N8N_PROXY_HOPS=1`**: 앞에 리버스 프록시(Corvus)가 하나 있다고 n8n에 알립니다. 이 값이
-  없으면 n8n은 `X-Forwarded-For`를 신뢰하지 않고 Rate Limiter가 헤더 관련 오류를 로그에
+  없으면 n8n은 `X-Forwarded-For`를 신뢰하지 않고 n8n의 요청 제한 기능이 헤더 관련 오류를 로그에
   남깁니다. Corvus는 `X-Forwarded-For`를 검증된 단일 방문자 IP로 덮어씁니다
   ([서비스가 받는 헤더](../proxy/proxy-hosts.md#what-your-service-receives) 참고).
 - **`N8N_HOST`**, **`N8N_PROTOCOL=https`**, **`N8N_EDITOR_BASE_URL`**: 편집기와 OAuth 콜백이
@@ -76,7 +76,7 @@ n8n 편집기는 `/rest/push`로 실시간 실행 상태를 받습니다(기본 
 - **WebSocket 지원**이 켜져 있고 **업스트림 타임아웃**을 비워 두면 Corvus는 기본 업스트림
   읽기·쓰기 타임아웃을 60초에서 **1시간**으로 늘립니다. 덕분에 `/rest/push` 연결이 유지되고,
   오래 걸리는 워크플로가 끝날 때까지 기다렸다가 응답하는 웹훅도 안정적으로 동작합니다
-  ([전달 대상](../proxy/proxy-hosts.md#forward-targets) 참고).
+  ([전달 대상](../proxy/proxy-hosts.md#forward-target) 참고).
 
 ## 4. 편집기는 로그인 페이지 뒤에, 웹훅은 열어 두기 { #login-page-open-webhooks }
 
@@ -103,6 +103,11 @@ n8n 편집기는 `/rest/push`로 실시간 실행 상태를 받습니다(기본 
 예외가 아닌 경로에 세션 없이 요청하면 브라우저는 `/__corvus/login`으로 이동하고, 브라우저가 아닌
 요청은 `{"error":"login_required"}`와 함께 `401`을 받습니다
 ([로그인 페이지](../security/login-page.md) 참고).
+
+로그인 페이지 예외는 브라우저 챌린지에는 적용되지 않습니다. Stripe나 GitHub처럼 웹훅을 호출하는
+서비스는 챌린지를 풀 수 없으므로, n8n 호스트에는 **공격 대응 모드**나 **접속 대기열**을 켜지 말고
+`/webhook/`, `/webhook-waiting/`, `/form/`에 걸리는 챌린지 규칙도 추가하지 마세요. 모든 웹훅이
+실패합니다. [챌린지와 공격 대응 모드](../security/challenge.md)를 참고하세요.
 
 ## 5. n8n 가상 패치 켜기 { #virtual-patch }
 
