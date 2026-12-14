@@ -1,5 +1,5 @@
 ---
-description: "Fixes for common Corvus problems: the console won't open, 502/504/413 errors, Let's Encrypt failures, blocked visitors, streams and logs."
+description: "Fixes for common Corvus problems: the console won't open, 502/504/413 errors, redirect loops, Let's Encrypt failures, blocked visitors, streams and logs."
 ---
 
 # Troubleshooting
@@ -60,6 +60,44 @@ The service took longer than the **Upstream timeout** (60 s by default). Raise i
 
 The upload is larger than **Maximum upload size** (100 MB by default). Raise it under *Advanced*
 (`0` = unlimited). With the [hardened install](hardened.md) also mind the `/tmp` size.
+
+## Too many redirects (redirect loop) { #redirect-loop }
+
+The browser shows `ERR_TOO_MANY_REDIRECTS` (or *The page isn't redirecting properly*) when two
+layers keep redirecting the same request back and forth. Common causes on Corvus:
+
+- **The app redirects to HTTPS itself.** Corvus terminates TLS and forwards to the app over plain
+  `http`, sending `X-Forwarded-Proto: https` (see
+  [What your service receives](../proxy/proxy-hosts.md#what-your-service-receives)). If the app
+  ignores `X-Forwarded-Proto` and redirects every HTTP request to HTTPS, the browser loops. Turn
+  the app's own HTTPS redirect off, or configure the app to trust `X-Forwarded-Proto` from Corvus.
+- **Cloudflare SSL/TLS mode is set to *Flexible*.** In **Flexible** mode, Cloudflare connects to
+  Corvus over plain HTTP. With **Force HTTPS** enabled, Corvus answers every plain HTTP request
+  with a `301` redirect to `https://` (and sends `Strict-Transport-Security`), so Cloudflare and
+  Corvus loop. Switch Cloudflare's SSL/TLS encryption mode to **Full (strict)** (Corvus serves a
+  valid certificate) and set **Client IP** to **Cloudflare** on the host (see
+  [Client IP](../proxy/proxy-hosts.md#client-ip)). Corvus exempts `/.well-known/acme-challenge/`
+  from **Force HTTPS** on both proxy and redirection hosts, so Let's Encrypt HTTP-01 still works as
+  long as Cloudflare does not redirect or cache that path; if Cloudflare blocks HTTP-01 (or you are
+  issuing the first certificate before HTTPS is ready), use [DNS-01](../proxy/certificates.md#dns-01)
+  instead. A Cloudflare Tunnel pointed at `http://corvus:80` causes the same loop; point it at
+  `https://corvus:443` instead (see
+  [Corvus behind a Cloudflare Tunnel](../guides/cloudflare-tunnel.md)).
+- **Two hosts redirect to each other.** For example, a
+  [redirection host](../proxy/redirection-hosts.md) sends `example.com` to `www.example.com`, while
+  the app behind `www.example.com` redirects back to `example.com`. Make both sides agree on one
+  canonical host name.
+
+To tell which side is redirecting, check the browser's Network tab or run:
+
+```bash
+curl -sI http://example.com
+curl -sI https://example.com
+```
+
+Look at the `Location` header and status code on each response. Corvus's **Force HTTPS** only sends
+a `301` for plain `http://` requests; if `https://example.com` also returns a `301`/`302` back to
+itself or to another host, the redirect is coming from the app, a redirection host, or Cloudflare.
 
 ## Let's Encrypt fails { #lets-encrypt-fails }
 

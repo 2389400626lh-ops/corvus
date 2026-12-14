@@ -1,5 +1,5 @@
 ---
-description: "자주 겪는 Corvus 문제 해결: 콘솔이 안 열릴 때, 502·504·413 오류, Let's Encrypt 실패, 차단된 방문자, 스트림, 로그 위치."
+description: "자주 겪는 Corvus 문제 해결: 콘솔이 안 열릴 때, 502·504·413 오류, 리디렉션 루프, Let's Encrypt 실패, 차단된 방문자, 스트림, 로그 위치."
 ---
 
 # 문제 해결
@@ -60,6 +60,43 @@ Corvus가 전달 대상에 접속하지 못합니다. 프록시 호스트 목록
 
 업로드가 **최대 업로드 크기**(기본 100 MB)보다 큽니다. *고급*에서 값을 늘리세요(`0`은 무제한).
 [강화 설치](hardened.md)라면 `/tmp` 크기도 확인하세요.
+
+## 리디렉션이 너무 많습니다 (리디렉션 루프) { #redirect-loop }
+
+두 계층이 같은 요청을 서로 계속 리디렉션하면 브라우저에 `ERR_TOO_MANY_REDIRECTS`(또는 *페이지가
+올바르게 리디렉션되지 않음*)가 표시됩니다. Corvus에서 흔한 원인은 세 가지입니다.
+
+- **앱이 스스로 HTTPS로 리디렉션합니다.** Corvus는 TLS를 종료하고 일반 `http`로 앱에 전달하면서
+  `X-Forwarded-Proto: https`를 보냅니다
+  ([서비스가 받는 헤더](../proxy/proxy-hosts.md#what-your-service-receives) 참고). 앱이
+  `X-Forwarded-Proto`를 무시하고 모든 HTTP 요청을 HTTPS로 돌리면 브라우저가 무한 루프에 빠집니다.
+  앱 자체의 HTTPS 리디렉션을 끄거나, 앱이 Corvus가 보낸 `X-Forwarded-Proto`를 신뢰하도록 설정하세요.
+- **Cloudflare의 SSL/TLS 모드가 *Flexible*로 되어 있습니다.** **Flexible** 모드에서는 Cloudflare가
+  Corvus에 일반 HTTP로 접속합니다. 이때 **HTTPS로 강제 이동**이 켜져 있으면 Corvus는 모든 일반 HTTP
+  요청에 `https://`로 가는 `301` 응답을 보내므로(`Strict-Transport-Security` 포함) Cloudflare와
+  Corvus 사이에 루프가 생깁니다. Cloudflare의 SSL/TLS 암호화 모드를 **Full (strict)**로 바꾸고(Corvus는
+  유효한 인증서를 제공합니다) 호스트의 **클라이언트 IP**를 **Cloudflare**로 설정하세요
+  ([클라이언트 IP](../proxy/proxy-hosts.md#client-ip) 참고). Corvus는 프록시 호스트와 리디렉션
+  호스트 모두에서 `/.well-known/acme-challenge/` 경로를 **HTTPS로 강제 이동** 대상에서 제외하므로,
+  Cloudflare가 해당 경로를 리디렉션하거나 캐시하지 않는 한 Let's Encrypt HTTP-01도 그대로 동작합니다.
+  Cloudflare 프록시가 HTTP-01을 가로막거나 첫 인증서를 발급하기 전이라면
+  [DNS-01](../proxy/certificates.md#dns-01)을 사용하세요. Cloudflare Tunnel을 `http://corvus:80`으로
+  향하게 해도 같은 루프가 생기므로 `https://corvus:443`을 가리키도록 설정하세요
+  ([Cloudflare Tunnel 뒤의 Corvus](../guides/cloudflare-tunnel.md) 참고).
+- **두 호스트가 서로 리디렉션합니다.** 예를 들어 [리디렉션 호스트](../proxy/redirection-hosts.md)가
+  `example.com`을 `www.example.com`으로 보내는데, `www.example.com` 뒤의 앱은 다시 `example.com`으로
+  돌려보내는 경우입니다. 양쪽이 하나의 대표 도메인으로 일치하도록 맞추세요.
+
+어느 쪽이 리디렉션을 보내는지 확인하려면 브라우저의 네트워크 탭을 보거나 다음 명령을 실행하세요.
+
+```bash
+curl -sI http://example.com
+curl -sI https://example.com
+```
+
+각 응답의 상태 코드와 `Location` 헤더를 확인하세요. Corvus의 **HTTPS로 강제 이동**은 일반 `http://`
+요청에만 `301`을 보냅니다. `https://example.com`도 자기 자신이나 다른 호스트로 `301`/`302`를
+돌려준다면 앱, 다른 리디렉션 호스트, 또는 Cloudflare 쪽에서 리디렉션이 발생하고 있습니다.
 
 ## Let's Encrypt 발급에 실패합니다 { #lets-encrypt-fails }
 
