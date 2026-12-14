@@ -50,6 +50,8 @@ export default function Alerts() {
   const { t } = useI18n();
   const tabsId = useId();
   const [tab, setTab] = useState<"channels" | "rules" | "history">("channels");
+  const [rulesDirty, setRulesDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<"channels" | "rules" | "history" | null>(null);
   const active = useResource<AlertActive[]>("/api/alerts/active", { poll: 10000 });
   const channels = useResource<AlertChannel[]>("/api/alerts/channels");
 
@@ -60,13 +62,20 @@ export default function Alerts() {
     <>
       <PageHeader title={t("navAlerts")} description={t("alertsDesc")} />
       <ActiveStrip items={active.data} />
-      <Tabs id={tabsId} label={t("alertViews")} className="mb-4" value={tab} onChange={setTab}
-        tabs={[{ key: "channels", label: t("tabChannels") }, { key: "rules", label: t("tabRules") }, { key: "history", label: t("tabHistory") }]} />
+      <Tabs id={tabsId} label={t("alertViews")} className="mb-4" value={tab} onChange={(next) => {
+        if (tab === "rules" && next !== "rules" && rulesDirty) setPendingTab(next);
+        else setTab(next);
+      }}
+      tabs={[{ key: "channels", label: t("tabChannels") }, { key: "rules", label: t("tabRules") }, { key: "history", label: t("tabHistory") }]} />
       <TabPanel id={tabsId} tab={tab}>
         {tab === "channels" && <Channels res={channels} />}
-        {tab === "rules" && <Rules />}
+        {tab === "rules" && <Rules onDirtyChange={setRulesDirty} />}
         {tab === "history" && <History />}
       </TabPanel>
+      <ConfirmDialog open={!!pendingTab} onOpenChange={(o) => !o && setPendingTab(null)}
+        title={t("discardTitle")} description={t("discardDesc")}
+        confirmLabel={t("discardConfirm")} cancelLabel={t("keepEditing")}
+        onConfirm={() => { if (pendingTab) { setRulesDirty(false); setTab(pendingTab); setPendingTab(null); } }} />
     </>
   );
 }
@@ -262,13 +271,16 @@ function Channels({ res }: { res: ReturnType<typeof useResource<AlertChannel[]>>
 
 /* ------------------------------------------------------------------- rules */
 
-function Rules() {
+function Rules({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
   const { t } = useI18n();
   const { can } = useCan();
   const res = useResource<{ settings: AlertSettings; rules: AlertRuleInfo[] }>("/api/alerts/rules");
   const [s, setS] = useState<AlertSettings | null>(null);
   const { busy, error, run } = useSubmit();
   useEffect(() => { if (res.data) setS(structuredClone(res.data.settings)); }, [res.data]);
+  const dirty = !!s && !!res.data && JSON.stringify(s) !== JSON.stringify(res.data.settings);
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   if (res.loading) return <Skeleton className="h-72 rounded-xl" />;
   if (res.missing) return <Card><ComingSoon icon={Bell} /></Card>;
@@ -348,7 +360,7 @@ function Rules() {
         </ul>
       </Card>
       {can && <div className="sticky bottom-0 -mx-4 flex justify-end border-t border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <Button variant="primary" loading={busy} onClick={save}><Save className="h-4 w-4" />{t("rulesSave")}</Button>
+        <Button variant="primary" loading={busy} disabled={!dirty} onClick={save}><Save className="h-4 w-4" />{t("rulesSave")}</Button>
       </div>}
     </fieldset>
   );
