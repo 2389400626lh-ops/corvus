@@ -79,7 +79,7 @@ Corvus가 전달 대상에 접속하지 못합니다. 프록시 호스트 목록
   ([클라이언트 IP](../proxy/proxy-hosts.md#client-ip) 참고). Corvus는 프록시 호스트와 리디렉션
   호스트 모두에서 `/.well-known/acme-challenge/` 경로를 **HTTPS로 강제 이동** 대상에서 제외하므로,
   Cloudflare가 해당 경로를 리디렉션하거나 캐시하지 않는 한 Let's Encrypt HTTP-01도 그대로 동작합니다.
-  Cloudflare 프록시가 HTTP-01을 가로막거나 첫 인증서를 발급하기 전이라면
+  Cloudflare가 이 경로를 리디렉션하거나(예: **Always Use HTTPS**) 막는다면
   [DNS-01](../proxy/certificates.md#dns-01)을 사용하세요. Cloudflare Tunnel을 `http://corvus:80`으로
   향하게 해도 같은 루프가 생기므로 `https://corvus:443`을 가리키도록 설정하세요
   ([Cloudflare Tunnel 뒤의 Corvus](../guides/cloudflare-tunnel.md) 참고).
@@ -94,9 +94,10 @@ curl -sI http://example.com
 curl -sI https://example.com
 ```
 
-각 응답의 상태 코드와 `Location` 헤더를 확인하세요. Corvus의 **HTTPS로 강제 이동**은 일반 `http://`
-요청에만 `301`을 보냅니다. `https://example.com`도 자기 자신이나 다른 호스트로 `301`/`302`를
-돌려준다면 앱, 다른 리디렉션 호스트, 또는 Cloudflare 쪽에서 리디렉션이 발생하고 있습니다.
+각 응답의 상태 코드와 `Location` 헤더를 확인하세요. Corvus의 **HTTPS로 강제 이동**은 평문 HTTP로
+Corvus에 도착한 요청만 리디렉션합니다. `https://example.com`이 같은 `https://` 주소로 `301`을
+돌려준다면, Cloudflare(**Flexible** 모드)나 터널이 요청을 HTTP로 Corvus에 넘기고 있을
+가능성이 큽니다. 다른 주소로 리디렉션된다면 앱이나 리디렉션 호스트가 보내는 것입니다.
 
 ## Let's Encrypt 발급에 실패합니다 { #lets-encrypt-fails }
 

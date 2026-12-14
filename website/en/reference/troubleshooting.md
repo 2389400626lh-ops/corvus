@@ -78,8 +78,8 @@ layers keep redirecting the same request back and forth. Common causes on Corvus
   valid certificate) and set **Client IP** to **Cloudflare** on the host (see
   [Client IP](../proxy/proxy-hosts.md#client-ip)). Corvus exempts `/.well-known/acme-challenge/`
   from **Force HTTPS** on both proxy and redirection hosts, so Let's Encrypt HTTP-01 still works as
-  long as Cloudflare does not redirect or cache that path; if Cloudflare blocks HTTP-01 (or you are
-  issuing the first certificate before HTTPS is ready), use [DNS-01](../proxy/certificates.md#dns-01)
+  long as Cloudflare does not redirect or cache that path; if Cloudflare redirects (for example
+  with **Always Use HTTPS**) or blocks that path, use [DNS-01](../proxy/certificates.md#dns-01)
   instead. A Cloudflare Tunnel pointed at `http://corvus:80` causes the same loop; point it at
   `https://corvus:443` instead (see
   [Corvus behind a Cloudflare Tunnel](../guides/cloudflare-tunnel.md)).
@@ -95,9 +95,11 @@ curl -sI http://example.com
 curl -sI https://example.com
 ```
 
-Look at the `Location` header and status code on each response. Corvus's **Force HTTPS** only sends
-a `301` for plain `http://` requests; if `https://example.com` also returns a `301`/`302` back to
-itself or to another host, the redirect is coming from the app, a redirection host, or Cloudflare.
+Look at the `Location` header and status code on each response. Corvus's **Force HTTPS** only
+redirects requests that reach Corvus over plain HTTP. If `https://example.com` returns a `301` to
+the same `https://` URL, Cloudflare (in **Flexible** mode) or a tunnel is probably forwarding the
+request to Corvus over HTTP. A redirect to a different URL comes from the app or a redirection
+host.
 
 ## Let's Encrypt fails { #lets-encrypt-fails }
 
