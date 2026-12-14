@@ -244,3 +244,5 @@ The documentation is in English (`website/en/`) and Korean (`website/ko/`), with
 names in both. A change to a page goes into both languages; if you can write only one of them,
 say so in the pull request and we will do the other. The docs are not translated into other
 languages. The README exists in 9 languages (`README.md` and `docs/readme/`).
+Every docs page has a pencil button at the top that opens its file in the GitHub web editor;
+it is the quickest way to fix a typo.
