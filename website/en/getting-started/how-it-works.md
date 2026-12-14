@@ -112,7 +112,9 @@ site is now served through Corvus. See [Your first proxy host](first-host.md) fo
   [Troubleshooting](../reference/troubleshooting.md).
 - **Redirect loop**: your web server or app still redirects to HTTPS itself. Corvus already does
   that; turn the app's own HTTPS redirect off, or tell the app it is behind a proxy (it receives
-  `X-Forwarded-Proto: https`).
+  `X-Forwarded-Proto: https`). See
+  [Too many redirects (redirect loop)](../reference/troubleshooting.md#redirect-loop) for other causes
+  such as Cloudflare's Flexible SSL mode.
 - **Wrong links or mixed content**: set the app's site address to `https://example.com` (for
   WordPress: *Settings → General*).
 

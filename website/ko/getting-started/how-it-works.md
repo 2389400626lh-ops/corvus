@@ -112,7 +112,8 @@ Corvus를 거쳐 서비스됩니다. 자세한 내용은 [첫 프록시 호스�
   [문제 해결](../reference/troubleshooting.md)을 확인하세요.
 - **리디렉션 루프**: 웹 서버나 앱이 스스로 HTTPS로 리디렉션하고 있습니다. 그 일은 Corvus가 이미 하므로
   앱의 HTTPS 리디렉션을 끄거나, 앱에 프록시 뒤에 있다고 알려 주세요(앱은 `X-Forwarded-Proto: https`를
-  받습니다).
+  받습니다). Cloudflare의 Flexible SSL 모드 등 다른 원인은
+  [리디렉션이 너무 많습니다 (리디렉션 루프)](../reference/troubleshooting.md#redirect-loop)를 참고하세요.
 - **링크가 이상하거나 혼합 콘텐츠 경고**: 앱의 사이트 주소를 `https://example.com`으로 설정합니다
   (WordPress: *설정 → 일반*).
 

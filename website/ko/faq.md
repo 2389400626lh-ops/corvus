@@ -125,6 +125,8 @@ Docker와 Compose 플러그인이 설치된 Linux 서버(amd64 또는 arm64), �
 터널이나 로드 밸런서가 있을 때는 PROXY protocol에서 받아 옵니다. 서버에 공인 IP가 없다면
 터널(예: Cloudflare Tunnel, Pangolin, WireGuard를 쓰는 VPS)을 운영하고 그 끝을 Corvus로 향하게
 하세요. 전체 설정 방법은 [Cloudflare Tunnel 뒤의 Corvus](guides/cloudflare-tunnel.md)를 참고하세요.
+Cloudflare 뒤에서 리디렉션 루프가 발생하면
+[리디렉션이 너무 많습니다 (리디렉션 루프)](reference/troubleshooting.md#redirect-loop)를 확인하세요.
 
 ### Corvus는 와일드카드 인증서를 지원하나요?
 
