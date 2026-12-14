@@ -6,14 +6,21 @@
 #   .github/scripts/dco-check.sh <base>..<head>      e.g. origin/main..HEAD
 #
 # Skipped: merge commits (GitHub's "Update branch") and commits authored by bots ("name[bot]").
-# Exit status 1 lists the commits that need a sign-off and how to add one.
+# Exit status 1 lists the commits that need a sign-off and how to add one; 2 means the range
+# could not be read (for example a base branch that was not fetched).
 set -eu
 
 range=${1:?usage: dco-check.sh <base>..<head>}
 missing=0
 total=0
 
-for c in $(git rev-list --no-merges "$range"); do
+# assigned first: set -e ignores a failing command substitution in a for word list
+if ! commits=$(git rev-list --no-merges "$range"); then
+  echo "dco-check: unknown range $range; fetch the base branch first (git fetch origin main)" >&2
+  exit 2
+fi
+
+for c in $commits; do
   author=$(git log -1 --format='%an' "$c")
   case "$author" in *"[bot]") continue ;; esac
   total=$((total + 1))

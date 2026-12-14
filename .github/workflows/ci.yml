@@ -166,6 +166,8 @@ jobs:
           echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c -
           tar -xzf /tmp/actionlint.tar.gz -C /tmp
           /tmp/actionlint -shellcheck=/tmp/shellcheck/shellcheck
+      - name: DCO check script (regression test)
+        run: sh .github/scripts/dco-check-test.sh
 
   # The image built from this source: integration checks against the dev stack
   # (deploy/dev/itest.sh), then an upgrade from the latest release on the same data volume.
