@@ -128,7 +128,9 @@ sh website/build.sh                      # homepage + en/ko docs into site/, str
 mkdocs serve -f website/mkdocs.yml       # live preview of the English docs
 ```
 
-`build.sh` runs MkDocs in strict mode, so a broken internal link fails the build, as it does in CI.
+`build.sh` first verifies that `website/en/` and `website/ko/` have the same Markdown pages and
+matching `nav:` order, then runs MkDocs in strict mode, so a missing translation page or a broken
+internal link fails the build, as it does in CI.
 
 CI also checks the accessibility of the built site (WCAG 2.1 A and AA with axe-core on every page,
 keyboard use, a visible focus indicator, reflow at 320 px). Run the same checks after a build with
