@@ -128,7 +128,9 @@ sh website/build.sh                      # 홈페이지와 영어·한국어 문
 mkdocs serve -f website/mkdocs.yml       # 영어 문서 미리 보기(한국어는 mkdocs.ko.yml)
 ```
 
-`build.sh`는 MkDocs를 strict 모드로 실행하므로 깨진 내부 링크가 있으면 CI처럼 빌드가 실패합니다.
+`build.sh`는 먼저 `website/en/`과 `website/ko/`의 마크다운 페이지 목록과 `nav:` 순서가
+일치하는지 검사한 뒤 MkDocs를 strict 모드로 실행하므로, 빠진 번역 페이지나 깨진 내부 링크가
+있으면 CI처럼 빌드가 실패합니다.
 
 CI는 빌드한 사이트의 접근성도 검사합니다(모든 페이지에 axe-core로 WCAG 2.1 A·AA, 키보드 조작, 포커스
 표시, 320px 폭에서의 리플로). 빌드 후 `website/tools/a11y/run.sh`로 같은 검사를 실행할 수 있습니다
