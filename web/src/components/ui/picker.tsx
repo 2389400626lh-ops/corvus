@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { cn } from "../../lib/utils";
@@ -19,6 +19,7 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
   const [hi, setHi] = useState(0);
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const keys = useRef(true); // the highlight goes by the keyboard, until the pointer moves over an option
   const byValue = useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -27,6 +28,7 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
   }, [options, q, max]);
   const toggle = (v: string) => { onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]); setQ(""); };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    keys.current = true;
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, matches.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
     else if (e.key === "Enter") { e.preventDefault(); if (open && matches[hi]) toggle(matches[hi].value); else setOpen(true); }
@@ -34,6 +36,12 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
     else if (e.key === "Backspace" && !q && value.length) onChange(value.slice(0, -1));
   };
   const optId = (i: number) => `${listId}-o${i}`;
+  // Not on hover: a row cut off by the edge of the list would move under the pointer. Scrolling here can bring
+  // another row under a pointer at rest, which fires mouseenter: that only counts after the pointer has moved.
+  useEffect(() => {
+    if (!open) keys.current = true; // reopening shows the highlight wherever the pointer left it
+    else if (keys.current) document.getElementById(`${listId}-o${hi}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, hi, q, listId]);
   return (
     <div className="relative">
       <div aria-invalid={invalid || undefined} onClick={() => inputRef.current?.focus()}
@@ -52,7 +60,7 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
           <input ref={inputRef} role="combobox" aria-label={label} aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={open && matches[hi] ? optId(hi) : undefined}
             value={q} placeholder={value.length ? "" : placeholder}
-            onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }} onKeyDown={onKey}
+            onChange={(e) => { keys.current = true; setQ(e.target.value); setOpen(true); setHi(0); }} onKeyDown={onKey}
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
             className="min-w-[8rem] flex-1 bg-transparent px-1 py-0.5 text-xs text-fg placeholder:text-fg-subtle focus:outline-none" />
         )}
@@ -65,7 +73,8 @@ export function MultiPicker({ value, onChange, options, label, placeholder, inva
             const sel = value.includes(o.value);
             return (
               <li key={o.value} id={optId(i)} role="option" aria-selected={sel}
-                onMouseDown={(e) => { e.preventDefault(); toggle(o.value); }} onMouseEnter={() => setHi(i)}
+                onMouseDown={(e) => { e.preventDefault(); toggle(o.value); }}
+                onMouseEnter={() => { if (!keys.current) setHi(i); }} onMouseMove={() => { keys.current = false; setHi(i); }}
                 className={cn("flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm", i === hi && "bg-surface-3/70")}>
                 <span className={cn("grid h-3.5 w-3.5 shrink-0 place-items-center rounded-[2px] border", sel ? "border-brand-solid bg-brand-solid text-on-brand" : "border-line-strong")}>
                   {sel && <Check className="h-3 w-3" aria-hidden />}

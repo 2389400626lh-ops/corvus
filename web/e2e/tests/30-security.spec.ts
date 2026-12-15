@@ -187,6 +187,68 @@ test("security rules: builder, template, keyboard reorder, events", async ({ pag
   await expect(row(page, "Log scanners")).toHaveCount(0);
 });
 
+test("country picker: the list keeps the highlighted option in view", async ({ page }) => {
+  await gotoPage(page, "/security-rules", "Security rules");
+  const d = await openDialog(page, "Add rule");
+  await d.getByLabel("Condition 1 field").selectOption({ label: "Country" });
+  const input = d.getByRole("combobox", { name: "Condition 1 value" });
+  const list = d.getByRole("listbox", { name: "Condition 1 value" });
+  const options = list.getByRole("option");
+  const scrollTop = () => list.evaluate((el) => el.scrollTop);
+  const expectHighlighted = async (index: number) => {
+    const option = options.nth(index);
+    await expect(input).toHaveAttribute("aria-activedescendant", (await option.getAttribute("id"))!);
+    await expect.poll(() => option.evaluate((el) => {
+      const o = el.getBoundingClientRect(), l = el.closest('[role="listbox"]')!.getBoundingClientRect();
+      return o.top >= l.top && o.bottom <= l.bottom;
+    }), { message: `option ${index + 1} is fully inside the list` }).toBe(true);
+  };
+
+  await input.focus();
+  const last = await options.count() - 1;
+  for (let i = 1; i <= last; i++) await page.keyboard.press("ArrowDown");
+  await expectHighlighted(last);
+
+  // a query starts again at the first match
+  await input.pressSequentially("a");
+  await expectHighlighted(0);
+
+  // a row cut off by the edge of the list: hovering highlights it without moving the list
+  const cut = await options.evaluateAll((els) => els.findIndex((el) => el.getBoundingClientRect().bottom > el.closest('[role="listbox"]')!.getBoundingClientRect().bottom));
+  const box = (await options.nth(cut).boundingBox())!;
+  const before = await scrollTop();
+  await page.mouse.move(box.x + 20, box.y + 4);
+  await expect(input).toHaveAttribute("aria-activedescendant", (await options.nth(cut).getAttribute("id"))!);
+  expect(await scrollTop()).toBe(before);
+
+  // the arrow keys go on from there, also while the pointer rests on the list
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowDown");
+  await expectHighlighted(cut + 10);
+  for (let i = 0; i < cut + 10; i++) await page.keyboard.press("ArrowUp");
+  await expectHighlighted(0);
+
+  // the wheel brings other rows under the pointer: the highlight goes along
+  await options.nth(2).hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(scrollTop).toBeGreaterThan(300);
+  await expect.poll(() => list.evaluate((el) => {
+    const id = document.querySelector('[role="combobox"][aria-expanded="true"]')?.getAttribute("aria-activedescendant");
+    return el.querySelector('[role="option"]:hover')?.id === id;
+  }), { message: "the option under the pointer is highlighted" }).toBe(true);
+
+  // a list that is opened again shows the option the pointer left highlighted
+  await options.nth(last).hover();
+  await input.blur();
+  await expect(list).toHaveCount(0);
+  await input.focus();
+  await expectHighlighted(last);
+
+  // the text changes without a key press (cut or pasted with the mouse)
+  await options.nth(last).hover();
+  await input.fill("");
+  await expectHighlighted(0);
+});
+
 test("managed rules and country database cards", async ({ page }) => {
   await gotoPage(page, "/security-rules");
   const url = page.getByRole("textbox", { name: "Update URL" });
