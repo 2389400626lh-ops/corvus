@@ -87,12 +87,12 @@ def main() -> int:
     nav_missing_in_en = [p for p in ko_nav if p not in en_nav_set]
 
     if nav_missing_in_ko:
-        errors.append("Pages in website/mkdocs.yml nav: but missing from website/mkdocs.ko.yml nav::")
+        errors.append("Pages in the nav of website/mkdocs.yml but not of website/mkdocs.ko.yml:")
         for p in nav_missing_in_ko:
             errors.append(f"  - {p}")
 
     if nav_missing_in_en:
-        errors.append("Pages in website/mkdocs.ko.yml nav: but missing from website/mkdocs.yml nav::")
+        errors.append("Pages in the nav of website/mkdocs.ko.yml but not of website/mkdocs.yml:")
         for p in nav_missing_in_en:
             errors.append(f"  - {p}")
 
@@ -111,7 +111,7 @@ def main() -> int:
         for line in errors:
             print(line, file=sys.stderr)
         print(
-            "\nSee the Documentation section of website/en/contributing.md — "
+            "\nSee Documentation under Translating in website/en/contributing.md — "
             "if you can only write one language, say so in the pull request.",
             file=sys.stderr,
         )
