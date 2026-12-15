@@ -22,7 +22,8 @@ export function useDirty(value: unknown): boolean {
 /** Where keyboard focus goes back to when a dialog closes. The dialogs here are opened from
  *  state (no Radix Trigger), so Radix has nothing to return focus to and it would drop to
  *  <body>: remember what had focus when the dialog opened. Opened from a menu item (which is
- *  gone afterwards), that is the menu's button; if that is gone too (a deleted row), <main>. */
+ *  gone afterwards), that is the menu's button; if that is gone too (a deleted row), <main>.
+ *  A tab that did not end up selected (the dialog asked before switching) gives way to the one that is. */
 export function useReturnFocus(open: boolean) {
   const from = useRef<HTMLElement | null>(null);
   const was = useRef(false);
@@ -35,12 +36,15 @@ export function useReturnFocus(open: boolean) {
   was.current = open;
   return (e: Event) => {
     e.preventDefault();
-    const el = from.current;
+    let el = from.current;
     from.current = null;
     // after the menu or sheet that is closing has finished its own focus handling
     setTimeout(() => {
       const a = document.activeElement;
       if (a && a !== document.body) return; // something took focus already (the next dialog, a menu opened meanwhile)
+      if (el?.matches('[role="tab"][aria-selected="false"]')) {
+        el = el.closest('[role="tablist"]')?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? el;
+      }
       (el?.isConnected ? el : document.getElementById("main"))?.focus({ preventScroll: !el?.isConnected });
     }, 0);
   };

@@ -126,6 +126,37 @@ test("alerts: channel, detection rules, history", async ({ page, a11y }) => {
   await page.keyboard.press("Escape");
 });
 
+test("alerts: leaving unsaved rules with the arrow keys ends on the selected tab", async ({ page }) => {
+  await gotoPage(page, "/alerts", "Alerts");
+  const rules = page.getByRole("tab", { name: "Detection rules" });
+  const history = page.getByRole("tab", { name: "History" });
+  await rules.click();
+  await page.getByRole("spinbutton", { name: "Threshold" }).first().fill("9");
+  const leave = async () => {
+    await rules.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog(page)).toHaveAccessibleName(/Discard changes/);
+  };
+
+  await leave();
+  await dialog(page).getByRole("button", { name: "Keep editing" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(rules).toHaveAttribute("aria-selected", "true");
+  await expect(rules).toBeFocused();
+
+  await leave();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(rules).toHaveAttribute("aria-selected", "true");
+  await expect(rules).toBeFocused();
+
+  await leave();
+  await dialog(page).getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(history).toHaveAttribute("aria-selected", "true");
+  await expect(history).toBeFocused();
+});
+
 test("users: add, change role, disable, delete", async ({ page, a11y }) => {
   await gotoPage(page, "/users", "Users");
   let d = await openDialog(page, "Add user");
