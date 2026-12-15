@@ -47,7 +47,7 @@ func TestCommand(t *testing.T) {
 func TestUsageListsCommands(t *testing.T) {
 	var out bytes.Buffer
 	command([]string{"--help"}, &out, &bytes.Buffer{})
-	for _, want := range []string{"reset-admin", "version", "help", "environment", "Configuration page"} {
+	for _, want := range []string{"reset-admin", "version", "help", "environment", "Configuration page", "reset-admin --help"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("usage does not mention %q: %q", want, out.String())
 		}

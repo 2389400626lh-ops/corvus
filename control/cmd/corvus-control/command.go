@@ -14,6 +14,8 @@ Commands:
   reset-admin   give an administrator a new password
   version       print the running version
   help          print this message
+
+Run "corvus-control reset-admin --help" for the reset-admin options.
 `
 
 // command handles the flags that must not start a control plane. handled is

@@ -55,10 +55,26 @@ func TestResetAdminCommand(t *testing.T) {
 	if code := resetAdmin([]string{"extra"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "usage:") {
 		t.Fatalf("stray argument: %d %q", code, errOut.String())
 	}
-	if code := resetAdmin([]string{"--bogus"}, &out, &errOut); code != 2 {
-		t.Fatalf("unknown flag: %d", code)
+	errOut.Reset()
+	if code := resetAdmin([]string{"--bogus"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "usage:") {
+		t.Fatalf("unknown flag: %d %q", code, errOut.String())
 	}
 	if !isPostgres("postgres://x") || !isPostgres("postgresql://x") || isPostgres("/data/corvus.db") {
 		t.Fatal("isPostgres")
+	}
+}
+
+func TestResetAdminHelp(t *testing.T) {
+	for _, arg := range []string{"--help", "-h"} {
+		var out, errOut bytes.Buffer
+		if code := resetAdmin([]string{arg}, &out, &errOut); code != 0 {
+			t.Fatalf("%s: code %d", arg, code)
+		}
+		if !strings.Contains(out.String(), "usage:") {
+			t.Errorf("%s: usage not on stdout: %q", arg, out.String())
+		}
+		if errOut.String() != "" {
+			t.Errorf("%s: stderr not empty: %q", arg, errOut.String())
+		}
 	}
 }
