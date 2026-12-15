@@ -483,6 +483,16 @@ func run() error {
 			}
 			return compiler.HostGateway(env("CORVUS_HOSTS_FILE", "/etc/hosts"), "/proc/net/dev", "/proc/net/route")
 		}}
+	// The gateway resolves forward host names and maps loopback targets; with the
+	// gateway disabled neither applies, so log the network line only when it runs.
+	if withGateway {
+		// HostGateway is a closure so edits to the hosts file or a docker network
+		// connect are picked up on each compile; call it once here for the log.
+		slog.Info("gateway network", networkLogFields(paths.Resolver,
+			env("CORVUS_LOOPBACK", "host"), comp.HostGateway(),
+			embeddedRedis, net.JoinHostPort(redisHost, redisPort))...)
+	}
+
 	var runner gateway.Runner = gateway.Noop{}
 	var or *gateway.OpenResty
 	// Per-start key with which the gateway marks requests it proxies to the console;
